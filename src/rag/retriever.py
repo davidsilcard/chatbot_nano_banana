@@ -379,6 +379,20 @@ class Retriever:
             logger.error("Falha em get_by_id(%s, %s): %s", table_name, record_id, e)
         return None
 
+    def fetch_products_catalog(self, limit: int = 500) -> List[Dict[str, Any]]:
+        """
+        Retorna linhas completas de `products` para filtros estruturados em memória.
+        """
+        rows: List[Dict[str, Any]] = []
+        try:
+            with self.pool.connection() as conn:
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute("SELECT * FROM products ORDER BY id LIMIT %s;", (int(limit),))
+                    rows = cur.fetchall() or []
+        except Exception as e:
+            logger.error("Falha ao carregar catálogo de products: %s", e)
+        return rows
+
     def get_related_products_for_blog(self, blog_post_id: int, limit: int = 4) -> List[Dict[str, Any]]:
         """
         Retorna produtos relacionados pré-computados para um post, ordenados por score desc.
