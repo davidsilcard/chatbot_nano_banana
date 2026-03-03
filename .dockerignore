@@ -1,0 +1,32 @@
+# --- Git ---
+.git
+.gitignore
+
+# --- Docker ---
+# Não inclua os próprios arquivos de configuração do Docker na imagem.
+Dockerfile
+docker-compose.yml
+
+# --- Ambiente Python ---
+# Nunca copie o ambiente virtual local para a imagem.
+__pycache__/
+*.pyc
+
+# --- Banco de Dados e Arquivos de Mídia ---
+# A imagem deve ser stateless. Esses dados devem ser gerenciados por volumes.
+data/
+media/
+
+# --- Configurações de IDE e Arquivos de Sistema ---
+.vscode/
+.idea/
+.DS_Store
+
+# --- Arquivos de Ambiente ---
+.env*
+.DS_Store
+
+docs/
+
+gcp_creds/
+verisage-gcp-key.json

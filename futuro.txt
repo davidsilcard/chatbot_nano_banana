@@ -1,0 +1,11 @@
+vou te dar uma visão do futuro, a aplicação não esta assim, mas vamos chegar lá, vou te passar para vc ter a ideia que vamos criar peças de lego e uma coisa vai se encaixar na outra, mas teremos a liberdade de tirar a peça e encaixa-la antes ou depois de determinados acontecimentos que seram adminstradas pelo agente vendedor.
+
+o que eu vejo no futuro
+
+1) para o usuario falar no chat vai ser necessario ele colocar o cnpj, ao inserir o cnpj vamos fazer uma busca para saber se ele é um cliente novo ou não, e se já comprou vamos conversar com ele já sabendo os seus dados e preferencias e se não vamos introduzi-lo ao mundo zanotti de produtos
+
+2) a conversa devera ser totalmente gravada para virar um comprovante ou um prospecto, que vai ser enviado para um vendedor humano auditar ou entrar em contato já sabendo do historico
+
+3) vamos criar a possibilidade de o agente vendedor ter acesso a o estoque do produto e possivelmente efetuar a solicitação do produto e a venda sera finalizada pelo humano
+
+4) um modulo que vai amndar a conversa por email e por whatssap

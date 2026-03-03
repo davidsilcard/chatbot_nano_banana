@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: provider-boundaries
+        name: Enforce Provider Boundaries
+        entry: bash scripts/check_provider_boundaries.sh
+        language: system
+        pass_filenames: false
+        stages: [pre-commit, pre-push]

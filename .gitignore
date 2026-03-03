@@ -1,0 +1,53 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment
+.env*
+!.env.example
+.venv
+*.pem
+*.p12
+*.pfx
+*.key
+
+# Banco de dados e arquivos de mídia (gerenciados por volumes)
+data/
+media/
+staticfiles/
+
+# Arquivos temporários e de anotações
+comandos.txt
+
+docs/
+
+gcp_creds/
+verisage-gcp-key.json
+ 
+# Modelos locais pesados
+models/
+
+# Evitar reintroduzir o projeto Scrapy duplicado fora de src/
+zanotti_scraper/

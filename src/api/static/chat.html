@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Trama-Vision Chat</title>
+        <style>
+    body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f0f2f5; }
+    #chat-container { width: 90%; max-width: 600px; height: 90vh; max-height: 800px; border: 1px solid #ccc; border-radius: 8px; display: flex; flex-direction: column; background-color: #fff; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    #chat-box { flex-grow: 1; overflow-y: auto; padding: 20px; border-bottom: 1px solid #ccc; display:flex; flex-direction:column; gap:16px; }
+    .message { display:flex; width:100%; }
+    .assistant-message { justify-content:flex-start; }
+    .user-message { justify-content:flex-end; }
+    .message-bubble { padding: 12px 16px; border-radius: 18px; max-width: 85%; line-height: 1.45; box-shadow: 0 2px 6px rgba(15,23,42,0.08); background:#ffffff; border:1px solid transparent; }
+    .assistant-message .message-bubble { border-color:#dadfe4; background:#ffffff; color:#14171a; border-radius:18px 18px 18px 4px; }
+    .user-message .message-bubble { background-color: #0084ff; color: #ffffff; border-color: #0084ff; box-shadow: 0 2px 6px rgba(0,104,255,0.35); border-radius:18px 4px 18px 18px; max-width:78%; }
+    .message-header { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 6px; opacity: 0.7; }
+    .assistant-message .message-header { color: #5a6270; }
+    .user-message .message-header { color: rgba(255,255,255,0.85); }
+    .message-body { font-size: 15px; color: inherit; line-height: 1.5; }
+    .message-body p { margin: 0 0 0.75em 0; }
+    .message-body p:last-child { margin-bottom: 0; }
+    #input-container { display: flex; padding: 10px; }
+    .assistant-message a { cursor: pointer; }
+    .assistant-message img { cursor: pointer; max-width: 100%; border-radius: 6px; }
+
+    #user-input { flex-grow: 1; border: 1px solid #ccc; border-radius: 18px; padding: 10px 15px; font-size: 16px; }
+    #send-button { background-color: #0084ff; color: white; border: none; border-radius: 50%; width: 40px; height: 40px; margin-left: 10px; cursor: pointer; font-size: 20px; }
+    #image-upload-container { padding: 10px; border-top: 1px solid #eee; display: none; }
+
+    /* Product list (vertical) */
+    .product-list { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+    .product-card { display: flex; flex-direction: column; border: 1px solid #eee; padding: 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .product-card .main-image { width: 100%; height: 180px; object-fit: cover; border-radius: 6px; margin-bottom: 10px; cursor: pointer; }
+    .card-info { flex: 1; display: flex; flex-direction: column; }
+    .thumbnail-gallery { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; padding-bottom: 5px; }
+    .thumbnail-gallery img { width: 50px; height: 50px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 2px solid transparent; transition: border-color 0.2s; }
+    .thumbnail-gallery img.active { border-color: #007bff; }
+    .card-title { font-weight: 600; margin: 0 0 6px 0; font-size: 16px; }
+    .card-desc { margin: 0 0 8px 0; color: #444; font-size: 14px; }
+    .card-meta { font-size: 12px; color: #666; margin-bottom: 8px; }
+    .card-actions { display: flex; gap: 8px; }
+    .btn-details { background: #007bff; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    .btn-select { background: #28a745; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    .section-title { font-weight: 700; font-size: 15px; color: #333; margin: 8px 0 4px 0; }
+    .blog-card { display: flex; flex-direction: column; border: 1px solid #eee; padding: 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .blog-header { display:flex; gap:10px; align-items:flex-start; }
+    .blog-thumb { width: 120px; height: 80px; object-fit: cover; border-radius: 6px; cursor: pointer; }
+    .blog-title { margin:0; font-size: 16px; font-weight: 600; }
+    .blog-summary { margin: 6px 0 8px 0; color:#444; font-size: 14px; }
+    .blog-badge { display:inline-block; background:#f2f0ff; color:#4f3fb6; font-size:11px; font-weight:600; padding:2px 6px; border-radius:10px; margin-bottom:4px; }
+    .related-products { margin-top: 8px; display:none; flex-direction: row; gap: 12px; overflow-x:auto; padding:6px 4px; }
+    .related-products .product-card { min-width: 220px; flex:0 0 auto; }
+
+    /* Paleta de cores */
+    .color-palette { display:flex; flex-wrap: wrap; gap:8px; margin:8px 0 12px 0; }
+    .color-chip { display:flex; align-items:center; gap:6px; padding:4px 8px; border:1px solid #eee; border-radius:16px; background:#fff; cursor:pointer; transition:box-shadow 0.2s, border-color 0.2s; }
+    .color-dot { width:14px; height:14px; border-radius:50%; border:1px solid #ccc; background:#eee; }
+    .color-chip:hover { box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .color-chip.suggested { border-color:#4f7cff; background:#f1f6ff; box-shadow:0 1px 3px rgba(79,124,255,0.2); }
+    .palette-thumbnails { display:flex; gap:6px; margin:6px 0 10px 0; overflow-x:auto; padding-bottom:4px; }
+    .palette-thumbnails img { width:48px; height:48px; object-fit:cover; border-radius:6px; cursor:pointer; border:2px solid transparent; transition:border-color 0.2s, transform 0.2s; }
+    .palette-thumbnails img:hover { transform:scale(1.05); }
+    .palette-thumbnails img.active { border-color:#4f7cff; }
+
+    /* Indicador de digitação */
+    .typing-message { display:flex; align-items:center; gap:10px; }
+    .typing-wrapper { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .typing-indicator { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:20px; }
+    .typing-indicator span { width:8px; height:8px; border-radius:50%; background:#8d9095; opacity:0.25; animation: typingBounce 1.2s infinite ease-in-out; }
+    .typing-indicator span:nth-child(2) { animation-delay:0.15s; }
+    .typing-indicator span:nth-child(3) { animation-delay:0.3s; }
+    .typing-label { font-size:13px; color:#555; }
+    .typing-timer { font-size:12px; color:#717784; padding:2px 8px; background:#e9ebf3; border-radius:12px; margin-left:4px; }
+    @keyframes typingBounce {
+        0%, 60%, 100% { transform: translateY(0); opacity:0.3; }
+        30% { transform: translateY(-4px); opacity:0.9; }
+    }
+    .typing-message .message-bubble { background:#f6f7fb; border-color:#d8dce4; box-shadow:none; }
+
+    .quick-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .quick-actions button { border:none; border-radius:999px; padding:8px 16px; font-size:14px; cursor:pointer; transition:transform 0.15s ease, box-shadow 0.15s ease; font-weight:600; }
+    .quick-actions button:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+    .quick-actions button:hover { transform:translateY(-1px); box-shadow:0 2px 6px rgba(15,23,42,0.18); }
+    .quick-actions button.primary { background:#2563eb; color:#fff; }
+    .quick-actions button.success { background:#16a34a; color:#fff; }
+    .quick-actions button.neutral { background:#eef1f7; color:#1f2937; box-shadow:none; }
+    .quick-actions button.neutral:hover { box-shadow:0 2px 6px rgba(15,23,42,0.12); }
+    .gate-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.75); display:flex; align-items:center; justify-content:center; z-index:1100; padding:16px; }
+    .gate-card { background:#ffffff; border-radius:12px; padding:28px 32px; width:100%; max-width:420px; box-shadow:0 12px 32px rgba(15,23,42,0.22); display:flex; flex-direction:column; gap:16px; }
+    .gate-card h2 { margin:0; font-size:22px; color:#1f2933; }
+    .gate-card p { margin:0; font-size:14px; color:#52606d; line-height:1.45; }
+    .gate-card form { display:flex; flex-direction:column; gap:12px; }
+    .gate-card label { font-size:13px; font-weight:600; color:#374151; }
+    .gate-card input { padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:15px; }
+    .gate-card button { background:#2563eb; color:#fff; border:none; border-radius:8px; padding:11px 0; font-size:15px; font-weight:600; cursor:pointer; transition:background 0.2s ease, box-shadow 0.2s ease; }
+    .gate-card button:disabled { opacity:0.7; cursor:wait; }
+    .gate-card button:hover:not(:disabled) { background:#1d4ed8; box-shadow:0 4px 10px rgba(37,99,235,0.35); }
+    .gate-error { min-height:18px; color:#dc2626; font-size:13px; }
+    .register-card { position:relative; }
+    .register-card h3 { margin:0 0 4px 0; }
+    .register-card p { margin:0 0 12px 0; color:#4b5563; font-size:14px; }
+    .register-card form { display:flex; flex-direction:column; gap:12px; }
+    .register-card label { font-size:13px; font-weight:600; color:#374151; }
+    .register-card input { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:15px; }
+    .register-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:4px; }
+    .register-actions button { padding:10px 18px; border-radius:8px; border:none; font-size:14px; font-weight:600; cursor:pointer; }
+    .register-actions button.primary { background:#2563eb; color:#fff; }
+    .register-actions button.secondary { background:#e5e7eb; color:#1f2937; }
+    .register-actions button:disabled { opacity:0.7; cursor:wait; }
+    .register-error { min-height:18px; color:#dc2626; font-size:13px; }
+    .category-options { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .category-options button { border:1px solid #d1d5db; background:#ffffff; color:#1f2937; border-radius:999px; padding:9px 16px; font-size:14px; cursor:pointer; transition:background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, border 0.2s ease; }
+    .category-options button:hover { background:#f3f4f6; box-shadow:0 2px 6px rgba(15,23,42,0.1); }
+    .category-options button.selected { background:#2563eb; color:#ffffff; border-color:#2563eb; box-shadow:0 4px 10px rgba(37,99,235,0.25); }
+    .category-options button:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+
+    /* Estilos para o Modal */
+    .modal {
+        display: none; /* Oculto por padrão */
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.7);
+        justify-content: center;
+        align-items: center;
+    }
+    .modal-content {
+        background-color: #fefefe;
+        margin: auto;
+        padding: 20px;
+        border: 1px solid #888;
+        width: 90%;
+        max-width: 700px;
+        border-radius: 8px;
+        text-align: center;
+        position: relative;
+    }
+    .modal-content img {
+        max-width: 100%;
+        max-height: 70vh;
+        border-radius: 8px;
+    }
+    .close-button {
+        position: absolute;
+        top: 10px;
+        right: 20px;
+        color: #aaa;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .select-button {
+        background-color: #4CAF50;
+        color: white;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        margin-top: 15px;
+    }
+
+    /* Estilos para o Modal de Imagem de Prévia */
+    #image-modal {
+        display: none; /* Oculto por padrão */
+        position: fixed; /* Fica fixo na tela */
+        z-index: 1001; /* Fica na frente de outros elementos */
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto; /* Habilita scroll se a imagem for muito grande */
+        background-color: rgba(0,0,0,0.8); /* Fundo preto semi-transparente */
+        padding-top: 60px;
+    }
+
+    .modal-content-image {
+        margin: auto;
+        display: block;
+        max-width: 80%;
+        max-height: 80vh;
+        border-radius: 8px;
+    }
+
+    .close-modal {
+        position: absolute;
+        top: 15px;
+        right: 35px;
+        color: #f1f1f1;
+        font-size: 40px;
+        font-weight: bold;
+        transition: 0.3s;
+        cursor: pointer;
+    }
+
+    .close-modal:hover, .close-modal:focus { color: #bbb; text-decoration: none; cursor: pointer; }
+        </style>
+    </head>
+    <body>
+        <div id="cnpj-overlay" class="gate-overlay">
+            <div class="gate-card">
+                <div>
+                    <h2>Bem-vindo ao Trama-Vision</h2>
+                    <p>Informe o CNPJ da sua empresa para acessar o chat com o consultor virtual Zanotti.</p>
+                </div>
+                <form id="cnpj-form">
+                    <div>
+                        <label for="cnpj-input">CNPJ</label>
+                        <input type="text" id="cnpj-input" name="cnpj" placeholder="00.000.000/0000-00" autocomplete="off" inputmode="numeric" maxlength="18" required>
+                    </div>
+                    <button type="submit" id="cnpj-submit">Continuar</button>
+                    <div class="gate-error" id="cnpj-error"></div>
+                </form>
+            </div>
+        </div>
+
+        <div id="register-modal" class="modal">
+            <div class="modal-content register-card">
+                <span class="close-modal" id="register-close">&times;</span>
+                <h3>Cadastre seus dados</h3>
+                <p>Não encontramos o CNPJ informado. Complete os dados para iniciar o atendimento.</p>
+                <form id="register-form">
+                    <div>
+                        <label for="register-cnpj">CNPJ</label>
+                        <input type="text" id="register-cnpj" name="cnpj" readonly>
+                    </div>
+                    <div>
+                        <label for="register-nome">Nome do contato</label>
+                        <input type="text" id="register-nome" name="contato_nome" placeholder="Nome completo" required>
+                    </div>
+                    <div>
+                        <label for="register-telefone">Telefone</label>
+                        <input type="text" id="register-telefone" name="contato_telefone" placeholder="(00) 00000-0000" inputmode="numeric" maxlength="15" required>
+                    </div>
+                    <div>
+                        <label for="register-ramal">Ramal (opcional)</label>
+                        <input type="text" id="register-ramal" name="contato_ramal" placeholder="Ramal ou WhatsApp">
+                    </div>
+                    <div class="register-error" id="register-error"></div>
+                    <div class="register-actions">
+                        <button type="button" class="secondary" id="register-cancel">Cancelar</button>
+                        <button type="submit" class="primary" id="register-submit">Cadastrar e iniciar chat</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="chat-container">
+            <div id="chat-box"></div>
+            <div id="image-upload-container">
+                <input type="file" id="image-input" accept="image/*">
+            </div>
+            <div id="input-container">
+                <input type="text" id="user-input" placeholder="Digite sua mensagem...">
+                <button id="send-button">➤</button>
+            </div>
+        </div>
+
+        <div id="product-modal" class="modal">
+            <div class="modal-content">
+                <span class="close-button" onclick="closeProductModal()">&times;</span>
+                <img id="modal-product-image" src="" alt="Produto" style="max-width:100%; border-radius: 8px;">
+                <h3 id="modal-product-name"></h3>
+                <button id="modal-select-button" class="select-button">Selecionar este Produto</button>
+            </div>
+        </div>
+
+        <div id="image-modal" class="modal" onclick="this.style.display='none'">
+            <span class="close-modal" onclick="document.getElementById('image-modal').style.display='none'">&times;</span>
+            <img class="modal-content-image" id="modal-image-src">
+            <div id="caption"></div>
+        </div>
+        <script type="module">
+    import { initMessageModule } from "./js/messages.js";
+    import { initTypingIndicator } from "./js/typing.js";
+
+    const cnpjOverlay = document.getElementById('cnpj-overlay');
+    const cnpjForm = document.getElementById('cnpj-form');
+    const cnpjInput = document.getElementById('cnpj-input');
+    const cnpjSubmitButton = document.getElementById('cnpj-submit');
+    const cnpjError = document.getElementById('cnpj-error');
+    const registerModal = document.getElementById('register-modal');
+    const registerCloseButton = document.getElementById('register-close');
+    const registerForm = document.getElementById('register-form');
+    const registerError = document.getElementById('register-error');
+    const registerCnpjInput = document.getElementById('register-cnpj');
+    const registerNomeInput = document.getElementById('register-nome');
+    const registerTelefoneInput = document.getElementById('register-telefone');
+    const registerRamalInput = document.getElementById('register-ramal');
+    const registerCancelButton = document.getElementById('register-cancel');
+    const registerSubmitButton = document.getElementById('register-submit');
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendButton = document.getElementById('send-button');
+    const imageUploadContainer = document.getElementById('image-upload-container');
+    const imageInput = document.getElementById('image-input');
+    const modal = document.getElementById('product-modal');
+    const modalImage = document.getElementById('modal-product-image');
+    const modalProductName = document.getElementById('modal-product-name');
+    let modalSelectButton = document.getElementById('modal-select-button');
+
+    let sessionId = null;
+    let clientProfile = null;
+    let onboardingBusy = false;
+    let selectedProductState = { id: null, imageIndex: 0, imageUrls: [], lastColorName: null, lastColorHex: null };
+    let lastCustomizationPromptTimestamp = 0;
+    let awaitingCustomInstruction = false;
+    let pendingUploadFile = null;
+    let pendingEditInstruction = '';
+    let cachedCategories = [];
+    let categoryMenuRendered = false;
+    let categoryButtons = [];
+    const ROLE_LABELS = { user: 'Você', assistant: 'Consultor Trama' };
+    const API_KEY_STORAGE_KEY = 'trama_vision_api_key';
+
+    function getApiKey() {
+        const fromStorage = localStorage.getItem(API_KEY_STORAGE_KEY);
+        return (fromStorage || '').trim();
+    }
+
+    function setApiKey(token) {
+        const trimmed = String(token || '').trim();
+        if (trimmed) {
+            localStorage.setItem(API_KEY_STORAGE_KEY, trimmed);
+            return trimmed;
+        }
+        localStorage.removeItem(API_KEY_STORAGE_KEY);
+        return '';
+    }
+
+    function ensureApiKey(forcePrompt = false) {
+        const existing = getApiKey();
+        if (existing && !forcePrompt) {
+            return existing;
+        }
+        const typed = window.prompt('Informe o token de acesso da API (X-API-Key):', existing || '');
+        if (typed === null) {
+            return existing;
+        }
+        return setApiKey(typed);
+    }
+
+    function withApiKeyHeader(init = {}, apiKey = '') {
+        const headers = new Headers(init.headers || {});
+        if (apiKey) {
+            headers.set('X-API-Key', apiKey);
+        }
+        return { ...init, headers };
+    }
+
+    async function fetchApi(input, init = {}) {
+        const firstKey = ensureApiKey(false);
+        let response = await fetch(input, withApiKeyHeader(init, firstKey));
+        if (response.status !== 401) {
+            return response;
+        }
+        const refreshedKey = ensureApiKey(true);
+        if (!refreshedKey || refreshedKey === firstKey) {
+            return response;
+        }
+        response = await fetch(input, withApiKeyHeader(init, refreshedKey));
+        return response;
+    }
+
+    userInput.disabled = true;
+    sendButton.disabled = true;
+    userInput.placeholder = 'Informe o CNPJ para iniciar o chat';
+
+    const { createMessageElements, addMessage } = initMessageModule({
+        chatBox,
+        roleLabels: ROLE_LABELS,
+        defaultOptions: {
+            onImageClick: (img) => showImageModal(img.src),
+        },
+    });
+
+    const { showTypingIndicator, hideTypingIndicator } = initTypingIndicator({
+        chatBox,
+        createMessageElements,
+    });
+
+    function setChatEnabled(enabled) {
+        userInput.disabled = !enabled;
+        sendButton.disabled = !enabled;
+        if (enabled) {
+            userInput.placeholder = 'Digite sua mensagem...';
+        } else {
+            userInput.placeholder = 'Informe o CNPJ para iniciar o chat';
+        }
+    }
+
+    function maskCNPJ(value) {
+        const v = String(value || '').replace(/\D/g, '').slice(0, 14);
+        if (v.length <= 2) return v;
+        if (v.length <= 5) return `${v.slice(0,2)}.${v.slice(2)}`;
+        if (v.length <= 8) return `${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5)}`;
+        if (v.length <= 12) return `${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5,8)}/${v.slice(8)}`;
+        return `${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5,8)}/${v.slice(8,12)}-${v.slice(12,14)}`;
+    }
+
+    function maskPhone(value) {
+        const v = String(value || '').replace(/\D/g, '').slice(0, 11);
+        if (v.length === 0) return '';
+        if (v.length <= 2) return `(${v}`;
+        const ddd = v.slice(0, 2);
+        if (v.length <= 6) {
+            // (00) 0000...
+            return `(${ddd}) ${v.slice(2)}`;
+        }
+        if (v.length <= 10) {
+            // (00) 0000-0000 (até 10 dígitos totais)
+            return `(${ddd}) ${v.slice(2, 6)}-${v.slice(6)}`;
+        }
+        // 11 dígitos: (00) 00000-0000
+        return `(${ddd}) ${v.slice(2, 7)}-${v.slice(7, 11)}`;
+    }
+
+    function applySelection(target, peers, selectedClass, defaultClass) {
+        const elements = Array.isArray(peers) ? peers : Array.from(peers || []);
+        elements.forEach((peer) => {
+            if (!peer) return;
+            if (defaultClass) {
+                peer.classList.remove(selectedClass);
+                if (!peer.classList.contains(defaultClass)) {
+                    peer.classList.add(defaultClass);
+                }
+            } else {
+                peer.classList.remove(selectedClass);
+            }
+        });
+        if (!target) {
+            return;
+        }
+        if (defaultClass) {
+            target.classList.remove(defaultClass);
+        }
+        target.classList.add(selectedClass);
+    }
+
+    function formatContatoNome(cliente) {
+        if (!cliente || typeof cliente !== 'object') return '';
+        const candidates = [cliente.contato_nome, cliente.nome_fantasia, cliente.razao_social];
+        for (const value of candidates) {
+            if (value && String(value).trim().length > 0) {
+                return String(value).trim();
+            }
+        }
+        return '';
+    }
+
+    function closeRegisterModal(options = {}) {
+        const { keepOverlayHidden = false } = options;
+        if (registerModal) {
+            registerModal.style.display = 'none';
+        }
+        if (!keepOverlayHidden) {
+            cnpjOverlay.style.display = 'flex';
+            window.requestAnimationFrame(() => cnpjInput.focus());
+        }
+    }
+
+    function openRegisterModal(cnpjValue) {
+        cnpjOverlay.style.display = 'none';
+        if (registerModal) {
+            registerCnpjInput.value = maskCNPJ(cnpjValue || '');
+            registerNomeInput.value = '';
+            registerTelefoneInput.value = '';
+            registerRamalInput.value = '';
+            registerError.textContent = '';
+            registerModal.style.display = 'flex';
+            window.requestAnimationFrame(() => registerNomeInput.focus());
+        }
+    }
+
+    function unlockChatWithCliente(cliente, newSessionId, { isNew = false, purchases = [] } = {}) {
+        sessionId = newSessionId;
+        clientProfile = cliente || null;
+        setChatEnabled(true);
+        cnpjOverlay.style.display = 'none';
+        if (registerModal) {
+            registerModal.style.display = 'none';
+        }
+        const displayName = formatContatoNome(cliente);
+        const greeting = isNew
+            ? `Cadastro realizado! Prazer em te conhecer${displayName ? `, ${displayName}` : ''}.`
+            : `Bem-vindo(a) de volta${displayName ? `, ${displayName}` : ''}!`;
+        addMessage(greeting, 'assistant');
+        const lead = 'Sou o assistente Trama-Vision. Posso sugerir opções de aviamentos ou retomar itens que você já comprou.';
+        addMessage(lead, 'assistant');
+
+        const { wrapper, body } = createMessageElements('assistant');
+        const q = document.createElement('p');
+        q.innerText = 'Você prefere recomprar algum item que já adquiriu ou conhecer novos produtos?';
+        body.appendChild(q);
+        const actions = document.createElement('div');
+        actions.className = 'quick-actions';
+        const btnReorder = document.createElement('button');
+        btnReorder.className = 'neutral';
+        btnReorder.innerText = 'Recomprar item anterior';
+        const btnNew = document.createElement('button');
+        btnNew.className = 'neutral';
+        btnNew.innerText = 'Conhecer novos produtos';
+        const quickButtons = [btnReorder, btnNew];
+        btnReorder.addEventListener('click', async () => {
+            applySelection(btnReorder, quickButtons, 'primary', 'neutral');
+            const success = await showRecentPurchases();
+            if (!success) {
+                applySelection(null, quickButtons, 'primary', 'neutral');
+            }
+        });
+        btnNew.addEventListener('click', async () => {
+            applySelection(btnNew, quickButtons, 'primary', 'neutral');
+            const success = await showCategoryMenu();
+            if (!success) {
+                applySelection(null, quickButtons, 'primary', 'neutral');
+            }
+        });
+        actions.appendChild(btnReorder);
+        actions.appendChild(btnNew);
+        body.appendChild(actions);
+        chatBox.appendChild(wrapper);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        window.requestAnimationFrame(() => userInput.focus());
+    }
+
+    async function showRecentPurchases() {
+        if (!sessionId) return false;
+        try {
+            const res = await fetchApi('/clients/purchases', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId, limit: 5 }),
+            });
+            if (!res.ok) throw new Error('Falha ao consultar compras.');
+            const data = await res.json();
+            const items = Array.isArray(data.purchases) ? data.purchases : [];
+            if (items.length === 0) {
+                addMessage('Não encontrei itens anteriores para recomprar. Posso sugerir opções populares ou novidades.', 'assistant');
+                return false;
+            }
+            const listWrap = createMessageElements('assistant', [], { hideHeader: true });
+            const title = document.createElement('div');
+            title.className = 'section-title';
+            title.innerText = 'Seus últimos itens';
+            listWrap.body.appendChild(title);
+            const ul = document.createElement('div');
+            ul.className = 'product-list';
+            items.slice(0, 5).forEach((p) => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                const h = document.createElement('h4');
+                h.className = 'card-title';
+                h.innerText = p.product_name || `Produto ID ${p.product_id || ''}`;
+                const meta = document.createElement('div');
+                meta.className = 'card-meta';
+                meta.innerText = `Qtd: ${p.quantity ?? 1}${p.unit_price ? ` • Valor: R$ ${p.unit_price}` : ''}`;
+                const actionsRow = document.createElement('div');
+                actionsRow.className = 'card-actions';
+                const b = document.createElement('button');
+                b.className = 'btn-select';
+                b.innerText = 'Recomprar';
+                b.addEventListener('click', () => {
+                    const label = p.product_name || `ID ${p.product_id}`;
+                    sendMessage(`Quero recomprar ${label}`);
+                });
+                actionsRow.appendChild(b);
+                card.appendChild(h);
+                card.appendChild(meta);
+                card.appendChild(actionsRow);
+                ul.appendChild(card);
+            });
+            listWrap.body.appendChild(ul);
+            chatBox.appendChild(listWrap.wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return true;
+        } catch (e) {
+            console.error(e);
+            addMessage('Tive um problema ao consultar suas compras. Podemos seguir com sugestões de produtos?', 'assistant');
+            return false;
+        }
+    }
+
+    async function showProductInsights() {
+        if (!sessionId || !selectedProductState.id) {
+            addMessage('Selecione um produto para que eu possa detalhá-lo.', 'assistant');
+            return false;
+        }
+        try {
+            const res = await fetchApi('/products/insights', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId, product_id: selectedProductState.id, include_blog: true }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || 'Falha ao obter detalhes do produto.');
+            }
+            const data = await res.json();
+            if (data.message) {
+                addMessage(data.message, 'assistant');
+            }
+            if (Array.isArray(data.blog_posts) && data.blog_posts.length > 0) {
+                renderBlogPosts(data.blog_posts);
+                const { wrapper, body } = createMessageElements('assistant', [], { hideHeader: true });
+                const actions = document.createElement('div');
+                actions.className = 'quick-actions';
+                const btnColors = document.createElement('button');
+                btnColors.className = 'success';
+                btnColors.innerText = 'Ver cores';
+                btnColors.addEventListener('click', () => {
+                    sendMessage('Quais cores estão disponíveis para este produto?');
+                });
+                const btnExplore = document.createElement('button');
+                btnExplore.className = 'neutral';
+                btnExplore.innerText = 'Conhecer novos produtos';
+                btnExplore.addEventListener('click', async () => {
+                    applySelection(btnExplore, [btnExplore], 'primary', 'neutral');
+                    const success = await showCategoryMenu();
+                    if (!success) {
+                        applySelection(null, [btnExplore], 'primary', 'neutral');
+                    }
+                });
+                actions.appendChild(btnColors);
+                actions.appendChild(btnExplore);
+                body.appendChild(actions);
+                chatBox.appendChild(wrapper);
+            }
+            return true;
+        } catch (error) {
+            console.error(error);
+            addMessage('Não consegui trazer os detalhes agora. Podemos tentar novamente ou falar de outro produto?', 'assistant');
+            return false;
+        }
+    }
+
+    async function showCategoryMenu() {
+        if (categoryMenuRendered) {
+            return true;
+        }
+        categoryMenuRendered = true;
+        categoryButtons = [];
+        try {
+            const res = await fetchApi('/products/categories');
+            if (!res.ok) {
+                throw new Error('Falha ao listar categorias.');
+            }
+            const data = await res.json();
+            cachedCategories = Array.isArray(data.categories) ? data.categories : [];
+        } catch (error) {
+            console.error(error);
+            categoryMenuRendered = false;
+            addMessage('Não consegui listar categorias agora, mas posso sugerir alguns produtos populares se preferir.', 'assistant');
+            return false;
+        }
+
+        if (!cachedCategories.length) {
+            categoryMenuRendered = false;
+            addMessage('Ainda não catalogamos categorias suficientes. Posso apresentar os lançamentos atuais se quiser.', 'assistant');
+            return false;
+        }
+
+        const { wrapper, body } = createMessageElements('assistant');
+        const intro = document.createElement('p');
+        intro.innerText = 'Escolha uma categoria para explorar nossos produtos:';
+        body.appendChild(intro);
+
+        const options = document.createElement('div');
+        options.className = 'category-options';
+        cachedCategories.forEach((cat) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.innerText = cat;
+            btn.addEventListener('click', () => {
+                applySelection(btn, categoryButtons, 'selected');
+                handleCategorySelection(cat);
+            });
+            categoryButtons.push(btn);
+            options.appendChild(btn);
+        });
+        body.appendChild(options);
+        chatBox.appendChild(wrapper);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return true;
+    }
+
+    async function handleCategorySelection(category) {
+        if (!category) return;
+        addMessage(`Quero ver produtos da categoria ${category}`, 'user');
+
+        try {
+            const res = await fetchApi('/products/by-category', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ category, session_id: sessionId, limit: 8 }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || 'Falha ao buscar produtos.');
+            }
+            const data = await res.json();
+            const products = Array.isArray(data.products) ? data.products : [];
+
+            if (!products.length) {
+                addMessage('Não encontrei produtos nessa categoria no momento. Posso buscar outra categoria ou trazer sugestões gerais.', 'assistant');
+                applySelection(null, categoryButtons, 'selected');
+                return;
+            }
+
+            const title = document.createElement('div');
+            title.className = 'section-title';
+            title.innerText = `Categoria: ${category}`;
+            chatBox.appendChild(title);
+            renderProducts(products);
+        } catch (error) {
+            console.error(error);
+            addMessage('Tive um problema ao trazer os produtos dessa categoria. Vamos tentar novamente em instantes ou escolher outra categoria.', 'assistant');
+            applySelection(null, categoryButtons, 'selected');
+        }
+    }
+
+    async function handleCnpjSubmit(event) {
+        event.preventDefault();
+        if (onboardingBusy) return;
+        const raw = (cnpjInput.value || '').trim();
+        if (!raw) {
+            cnpjError.textContent = 'Informe um CNPJ válido.';
+            cnpjInput.focus();
+            return;
+        }
+        onboardingBusy = true;
+        cnpjError.textContent = '';
+        cnpjSubmitButton.disabled = true;
+        try {
+            const response = await fetchApi('/clients/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cnpj: raw }),
+            });
+            if (!response.ok) {
+                throw new Error(`Falha ao verificar CNPJ (status ${response.status})`);
+            }
+            const data = await response.json();
+            if (data.exists && data.session_id) {
+                unlockChatWithCliente(data.cliente || {}, data.session_id, { isNew: false, purchases: (data.purchases || []) });
+            } else {
+                openRegisterModal(raw);
+            }
+        } catch (error) {
+            console.error('Erro ao verificar CNPJ:', error);
+            cnpjError.textContent = 'Não foi possível verificar o CNPJ. Tente novamente.';
+        } finally {
+            onboardingBusy = false;
+            cnpjSubmitButton.disabled = false;
+        }
+    }
+
+    async function handleRegisterSubmit(event) {
+        event.preventDefault();
+        if (onboardingBusy) return;
+        const contatoNome = registerNomeInput.value.trim();
+        const contatoTelefone = registerTelefoneInput.value.trim();
+        const contatoRamal = registerRamalInput.value.trim();
+
+        if (!contatoNome) {
+            registerError.textContent = 'Informe o nome do contato.';
+            registerNomeInput.focus();
+            return;
+        }
+        if (!contatoTelefone) {
+            registerError.textContent = 'Informe o telefone para contato.';
+            registerTelefoneInput.focus();
+            return;
+        }
+
+        onboardingBusy = true;
+        registerError.textContent = '';
+        registerSubmitButton.disabled = true;
+        registerCancelButton.disabled = true;
+
+        const payload = {
+            cnpj: registerCnpjInput.value,
+            contato_nome: contatoNome,
+            contato_telefone: contatoTelefone,
+        };
+        if (contatoRamal) {
+            payload.contato_ramal = contatoRamal;
+        }
+
+        try {
+            const response = await fetchApi('/clients/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                registerError.textContent = data?.detail || 'Não foi possível cadastrar o cliente.';
+            } else {
+                closeRegisterModal({ keepOverlayHidden: true });
+                unlockChatWithCliente(data.cliente || {}, data.session_id, { isNew: true, purchases: [] });
+            }
+        } catch (error) {
+            console.error('Erro ao cadastrar cliente:', error);
+            registerError.textContent = 'Não foi possível cadastrar o cliente. Tente novamente.';
+        } finally {
+            registerSubmitButton.disabled = false;
+            registerCancelButton.disabled = false;
+            onboardingBusy = false;
+        }
+    }
+
+    setChatEnabled(false);
+    cnpjForm.addEventListener('submit', handleCnpjSubmit);
+    cnpjInput.addEventListener('input', () => {
+        cnpjInput.value = maskCNPJ(cnpjInput.value);
+        cnpjError.textContent = '';
+    });
+    cnpjInput.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const text = (e.clipboardData || window.clipboardData).getData('text');
+        cnpjInput.value = maskCNPJ(text);
+    });
+    registerForm.addEventListener('submit', handleRegisterSubmit);
+    registerCancelButton.addEventListener('click', () => closeRegisterModal());
+    registerCloseButton.addEventListener('click', () => closeRegisterModal());
+    registerTelefoneInput.addEventListener('input', () => {
+        registerTelefoneInput.value = maskPhone(registerTelefoneInput.value);
+        registerError.textContent = '';
+    });
+    registerTelefoneInput.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const text = (e.clipboardData || window.clipboardData).getData('text');
+        registerTelefoneInput.value = maskPhone(text);
+    });
+    window.addEventListener('load', () => {
+        window.requestAnimationFrame(() => cnpjInput.focus());
+    });
+
+    // Avisos/CTAs de troca de imagem foram removidos (moderação agora é offline).
+
+    function describeSelectedColor(prefix = '') {
+        if (!selectedProductState.lastColorName && !selectedProductState.lastColorHex) {
+            return prefix ? `${prefix} na cor padrão do produto` : 'na cor padrão do produto';
+        }
+        const label = selectedProductState.lastColorName || '';
+        const hex = selectedProductState.lastColorHex ? selectedProductState.lastColorHex.toUpperCase() : '';
+        const namePart = label ? label : hex;
+        const hexPart = label && hex ? ` (${hex})` : (!label && hex ? hex : '');
+        if (!prefix) {
+            return `${namePart}${hexPart}`.trim();
+        }
+        return `${prefix} na cor ${namePart}${hexPart}`;
+    }
+    function showCustomizationPrompt(selectedColor = '') {
+        const now = Date.now();
+        if (now - lastCustomizationPromptTimestamp < 4000) {
+            return;
+        }
+        lastCustomizationPromptTimestamp = now;
+        if (selectedColor) {
+            selectedProductState.lastColorName = selectedColor;
+        }
+        const { wrapper, body } = createMessageElements('assistant');
+        const intro = document.createElement('p');
+        const colorSnippet = selectedColor ? ` na cor ${selectedColor}` : '';
+        intro.innerText = `Curtiu a prévia${colorSnippet}? Se quiser, posso aplicar esse produto diretamente em uma foto da sua peça.`;
+        body.appendChild(intro);
+
+        const helper = document.createElement('p');
+        helper.style.marginTop = '6px';
+        helper.style.fontSize = '13px';
+        helper.style.color = '#5a6270';
+        helper.innerText = 'Escolha como deseja continuar:';
+        body.appendChild(helper);
+
+        const actions = document.createElement('div');
+        actions.className = 'quick-actions';
+
+        const uploadBtn = document.createElement('button');
+        uploadBtn.type = 'button';
+        uploadBtn.className = 'primary';
+        uploadBtn.innerText = 'Enviar minha imagem';
+        uploadBtn.addEventListener('click', () => {
+            imageUploadContainer.style.display = 'block';
+            awaitingCustomInstruction = true;
+            pendingUploadFile = null;
+            pendingEditInstruction = '';
+            window.requestAnimationFrame(() => imageInput.click());
+        });
+        actions.appendChild(uploadBtn);
+
+        body.appendChild(actions);
+        chatBox.appendChild(wrapper);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function promptInstructionChoices(uploadedFile) {
+        awaitingCustomInstruction = true;
+        pendingUploadFile = uploadedFile;
+        pendingEditInstruction = '';
+        const { wrapper, body } = createMessageElements('assistant');
+        const intro = document.createElement('p');
+        intro.innerText = uploadedFile
+            ? `Imagem '${uploadedFile.name}' recebida com sucesso. Onde você quer aplicar o produto?`
+            : 'Imagem recebida com sucesso. Onde você quer aplicar o produto?';
+        body.appendChild(intro);
+
+        const helper = document.createElement('p');
+        helper.style.marginTop = '6px';
+        helper.style.fontSize = '13px';
+        helper.style.color = '#5a6270';
+        helper.innerText = 'Selecione uma opção ou descreva manualmente:';
+        body.appendChild(helper);
+
+        const actions = document.createElement('div');
+        actions.className = 'quick-actions';
+        const presets = [
+            { label: 'Substituir alça da lingerie', value: 'Substitua a alça da lingerie pelo produto da Zanotti' },
+        ];
+        presets.forEach((preset) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'primary';
+            btn.innerText = preset.label;
+            btn.addEventListener('click', () => handleCustomInstruction(preset.value));
+            actions.appendChild(btn);
+        });
+
+        const manualBtn = document.createElement('button');
+        manualBtn.type = 'button';
+        manualBtn.className = 'neutral';
+        manualBtn.innerText = 'Outra personalização';
+        manualBtn.addEventListener('click', () => {
+            awaitingCustomInstruction = true;
+            userInput.value = '';
+            addMessage('Perfeito! Me conte em qual parte da peça você quer aplicar o produto da Zanotti.', 'assistant');
+            userInput.focus();
+            userInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+        actions.appendChild(manualBtn);
+
+        body.appendChild(actions);
+        chatBox.appendChild(wrapper);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function handleCustomInstruction(instructionText) {
+        pendingEditInstruction = (instructionText || '').trim();
+        if (!pendingEditInstruction) {
+            return;
+        }
+        await submitCustomPreview();
+    }
+
+    async function submitCustomPreview() {
+        if (!pendingUploadFile) {
+            addMessage('Ainda não recebi a imagem para gerar a prévia. Envie a foto e me diga onde aplicar o produto.', 'assistant');
+            return;
+        }
+        if (!sessionId) {
+            addMessage('Sessão não identificada. Informe o CNPJ antes de gerar uma prévia.', 'assistant');
+            return;
+        }
+
+        const baseInstruction = pendingEditInstruction || 'Aplique o produto selecionado na peça';
+        const trimmedInstruction = baseInstruction.trim();
+        const needsPeriod = trimmedInstruction.endsWith('.') ? '' : '.';
+        const colorDescriptor = describeSelectedColor(' Utilize o produto da Zanotti');
+        const finalInstruction = `${trimmedInstruction}${needsPeriod}${colorDescriptor}.`;
+
+        const uploadFile = pendingUploadFile;
+        const formData = new FormData();
+        formData.append('image', uploadFile);
+        formData.append('session_id', sessionId);
+        formData.append('edit_instruction', finalInstruction);
+        if (selectedProductState.lastColorName) {
+            formData.append('color', selectedProductState.lastColorName);
+        }
+        if (selectedProductState.lastColorHex) {
+            formData.append('hex', selectedProductState.lastColorHex);
+        }
+
+        addMessage(`<i>Enviando a imagem ${uploadFile.name} para gerar a prévia...</i>`, 'assistant');
+        imageUploadContainer.style.display = 'none';
+
+        const fileName = uploadFile.name;
+        pendingUploadFile = null;
+        pendingEditInstruction = '';
+        awaitingCustomInstruction = false;
+        imageInput.value = '';
+
+        try {
+            const response = await fetchApi('/generate-preview', { method: 'POST', body: formData });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.detail || `Erro na API: ${response.statusText}`);
+            }
+            const imageBlob = await response.blob();
+            const imageUrl = URL.createObjectURL(imageBlob);
+            const caption = selectedProductState.lastColorName
+                ? `Aqui está uma prévia com o produto na cor ${selectedProductState.lastColorName}:`
+                : 'Aqui está uma prévia de como ficaria:';
+            addMessage(`${caption}<br><img src="${imageUrl}" alt="Prévia da imagem ${fileName}" style="max-width: 100%; border-radius: 8px; margin-top: 10px;">`, 'assistant');
+        } catch (error) {
+            pendingUploadFile = uploadFile;
+            awaitingCustomInstruction = true;
+            addMessage(`Desculpe, não consegui gerar a prévia da imagem. Detalhe: ${error.message}`, 'assistant');
+            promptInstructionChoices(uploadFile);
+        }
+    }
+
+    function renderProducts(products) {
+        if (!products || !Array.isArray(products)) return;
+        const container = document.createElement('div');
+        container.className = 'product-list';
+        products.forEach((p) => {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.id = `product-card-${p.id}`;
+            const isBlog = p.table === 'blog_posts';
+            // Índice atual da imagem selecionada nesse card
+            card.dataset.selectedIndex = '0';
+
+            let imageUrls = [];
+            if (typeof p.image_urls === 'string') { try { imageUrls = JSON.parse(p.image_urls); } catch (e) {} }
+            else if (Array.isArray(p.image_urls)) { imageUrls = p.image_urls; }
+            const mainImage = document.createElement('img');
+            mainImage.className = 'main-image';
+            const mainImageUrl = (imageUrls.length > 0) ? imageUrls[0] : (p.featured_image_url || '');
+            if (mainImageUrl) {
+                mainImage.src = mainImageUrl;
+                mainImage.alt = p.name || p.title || 'Imagem';
+                mainImage.loading = 'lazy';
+                mainImage.addEventListener('click', () => { showImageModal(mainImage.src); });
+            } else { mainImage.style.display = 'none'; }
+
+            // Thumbnails (se houver mais de uma imagem)
+            const thumbnailGallery = document.createElement('div');
+            thumbnailGallery.className = 'thumbnail-gallery';
+            if (imageUrls.length > 1) {
+                imageUrls.forEach((url, idx) => {
+                    const thumb = document.createElement('img');
+                    thumb.src = url;
+                    thumb.alt = `thumb-${idx+1}`;
+                    if (idx === 0) thumb.classList.add('active');
+                    thumb.loading = 'lazy';
+                    thumb.addEventListener('click', () => {
+                        // Marca ativo
+                        thumbnailGallery.querySelectorAll('img').forEach(t => t.classList.remove('active'));
+                        thumb.classList.add('active');
+                        // Troca a imagem principal
+                        mainImage.src = url;
+                        // Atualiza o índice selecionado
+                        card.dataset.selectedIndex = String(idx);
+                    });
+                    thumbnailGallery.appendChild(thumb);
+                });
+            }
+
+            const info = document.createElement('div');
+            info.className = 'card-info';
+            const title = document.createElement('h4');
+            title.className = 'card-title';
+            const productName = p.name || p.title || '';
+            title.innerText = isBlog ? `Artigo: ${productName}` : productName;
+            const desc = document.createElement('p');
+            desc.className = 'card-desc';
+            desc.innerText = p.description || '';
+            const meta = document.createElement('div');
+            meta.className = 'card-meta';
+            meta.innerText = p.category ? `${p.category}` : '';
+            const actions = document.createElement('div');
+            actions.className = 'card-actions';
+            const detailsBtn = document.createElement(isBlog ? 'a' : 'button');
+            const linkUrl = p.url || p.link;
+            detailsBtn.className = 'btn-details';
+            detailsBtn.innerText = isBlog ? 'Acessar Artigo' : 'Ver Produto';
+            if (isBlog && linkUrl) {
+                detailsBtn.href = linkUrl;
+                detailsBtn.target = '_blank';
+                detailsBtn.rel = 'noopener';
+            } else {
+                detailsBtn.addEventListener('click', () => {
+                    showProductModal(mainImage.src, productName, p.id ?? p.product_id ?? '', p);
+                });
+            }
+            const selectBtn = document.createElement('button');
+            selectBtn.className = 'btn-select';
+            selectBtn.innerText = 'Selecionar';
+            selectBtn.addEventListener('click', async () => {
+                const selectedIndex = parseInt(card.dataset.selectedIndex || '0', 10);
+                await selectProductApi({ id: p.id ?? p.product_id, name: productName, image_index: selectedIndex }, card);
+            });
+            actions.appendChild(detailsBtn);
+            actions.appendChild(selectBtn);
+            if (!isBlog && linkUrl) {
+                const pageBtn = document.createElement('a');
+                pageBtn.className = 'btn-details';
+                pageBtn.innerText = 'Abrir página';
+                pageBtn.href = linkUrl;
+                pageBtn.target = '_blank';
+                pageBtn.rel = 'noopener';
+                actions.appendChild(pageBtn);
+            }
+            // Botão opcional: gerar prévia nessa imagem de produto
+            const previewBtn = document.createElement('a');
+            previewBtn.className = 'btn-details';
+            previewBtn.innerText = 'Prévia nesta imagem';
+            previewBtn.addEventListener('click', async () => {
+                const selectedIndex = parseInt(card.dataset.selectedIndex || '0', 10);
+                await selectProductApi({ id: p.id ?? p.product_id, name: productName, image_index: selectedIndex }, card);
+                if (!sessionId) {
+                    return;
+                }
+                try {
+                    const res = await fetchApi('/product-preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId }) });
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.detail || 'Erro na geração de prévia.');
+                    }
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    addMessage(`Prévia do produto selecionado:<br><img src="${url}" style="max-width:100%;border-radius:8px;margin-top:10px;">`, 'assistant');
+                } catch (e) {
+                    addMessage(`Falha ao gerar prévia do produto: ${e.message}`, 'assistant');
+                }
+            });
+            actions.appendChild(previewBtn);
+            info.appendChild(title); info.appendChild(desc); info.appendChild(meta); info.appendChild(actions);
+            card.appendChild(mainImage);
+            if (imageUrls.length > 1) { card.appendChild(thumbnailGallery); }
+            card.appendChild(info);
+            container.appendChild(card);
+        });
+        chatBox.appendChild(container);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage(message) {
+        const trimmed = (message || '').trim();
+        if (!trimmed) return;
+        if (!sessionId) {
+            userInput.value = '';
+            return;
+        }
+        addMessage(trimmed, 'user');
+        userInput.value = '';
+        if (awaitingCustomInstruction && pendingUploadFile) {
+            await handleCustomInstruction(trimmed);
+            return;
+        }
+        showTypingIndicator();
+        try {
+            const response = await fetchApi('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: trimmed, session_id: sessionId }) });
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || `Falha na requisição (${response.status})`);
+            }
+            const data = await response.json();
+            if (data && data.content) {
+                addMessage(data.content.text || "Recebi uma resposta, mas sem texto.", 'assistant');
+                if (data.content.explanation) {
+                    addMessage(data.content.explanation, 'assistant');
+                }
+                if (data.content.selected_product) {
+                    const sp = data.content.selected_product;
+                    const previousId = selectedProductState.id;
+                    if (sp.id !== undefined && sp.id !== null) { selectedProductState.id = sp.id; }
+                    let updatedImageUrls = false;
+                    if (Array.isArray(sp.image_urls)) {
+                        selectedProductState.imageUrls = sp.image_urls.filter((u) => typeof u === 'string' && u.length > 0);
+                        updatedImageUrls = true;
+                    } else if (typeof sp.image_urls === 'string') {
+                        selectedProductState.imageUrls = sp.image_urls ? [sp.image_urls] : [];
+                        updatedImageUrls = true;
+                    }
+                    if (!updatedImageUrls && sp.id !== undefined && sp.id !== null && sp.id !== previousId) {
+                        selectedProductState.imageUrls = [];
+                    }
+                    if (sp.selected_image_index !== undefined && sp.selected_image_index !== null) {
+                        const parsed = parseInt(sp.selected_image_index, 10);
+                        if (!Number.isNaN(parsed)) { selectedProductState.imageIndex = parsed; }
+                    }
+                    if ((!Number.isInteger(selectedProductState.imageIndex) || selectedProductState.imageIndex >= selectedProductState.imageUrls.length) && selectedProductState.imageUrls.length > 0) {
+                        selectedProductState.imageIndex = 0;
+                    }
+                }
+                if (Array.isArray(data.content.color_options) && data.content.color_options.length > 0) {
+                    renderColorPalette(data.content.color_options);
+                }
+                if (Array.isArray(data.content.products) && data.content.products.length > 0) {
+                    const title = document.createElement('div'); title.className = 'section-title'; title.innerText = 'Produtos'; chatBox.appendChild(title);
+                    renderProducts(data.content.products);
+                }
+                if ((data.content.text || '').toLowerCase().includes("envie a foto")) { imageUploadContainer.style.display = 'block'; }
+            } else {
+                addMessage("Ainda estou aguardando informações. Pode tentar de novo em instantes?", 'assistant');
+            }
+        } catch (error) {
+            console.error('Erro ao enviar mensagem para o chat:', error);
+            addMessage("Tive um problema ao consultar nossas informações agora. Tente novamente em instantes.", 'assistant');
+        } finally {
+            hideTypingIndicator();
+        }
+    }
+
+    sendButton.addEventListener('click', () => sendMessage(userInput.value));
+    userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') { sendMessage(userInput.value); } });
+
+    function showProductModal(imageUrl, productName, productId, productObj) {
+        modalImage.src = imageUrl; modalImage.alt = productName; modalProductName.innerText = productName || '';
+        const newSelectButton = modalSelectButton.cloneNode(true); modalSelectButton.parentNode.replaceChild(newSelectButton, modalSelectButton); modalSelectButton = newSelectButton;
+        modalSelectButton.addEventListener('click', async () => { await selectProductApi(productObj || { id: productId, name: productName }); closeProductModal(); });
+        modal.style.display = 'flex'; modalSelectButton.focus();
+    }
+    function closeProductModal() { modal.style.display = 'none'; }
+    window.addEventListener('click', function(event) { if (event.target == modal) { closeProductModal(); } });
+    function prefillSelection(product) { const name = product.name || product.productName || ''; const id = product.id || product.productId || ''; if (id) { userInput.value = `Me interessei pelo produto ${name} (ID: ${id})`; } else { userInput.value = `Me interessei pelo produto ${name}`; } userInput.focus(); userInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+
+    async function selectProductApi(product, cardElement = null) {
+        if (!sessionId) {
+            return;
+        }
+        try {
+            const payload = { session_id: sessionId };
+            if (product && product.id) payload.product_id = product.id;
+            if (product && product.name) payload.product_name = product.name;
+            if (product && (product.image_index !== undefined)) payload.image_index = product.image_index;
+            const res = await fetchApi('/select-product', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const json = await res.json(); addMessage(json.message || 'Produto selecionado.', 'assistant');
+            // Mensagem de acompanhamento amigável (não substitui a confirmação acima)
+            try {
+                const followUp = 'Você escolheu esta foto, correto? Quer saber mais sobre o produto? Quer ver as cores disponíveis? Aceito sugestões.';
+                addMessage(followUp, 'assistant');
+                // Ações rápidas para agilizar o fluxo (opcional)
+                const quick = createMessageElements('assistant', [], { hideHeader: true });
+                const row = document.createElement('div');
+                row.className = 'quick-actions';
+                const moreBtn = document.createElement('button');
+                moreBtn.className = 'neutral';
+                moreBtn.innerText = 'Saber mais';
+                const colorsBtn = document.createElement('button');
+                colorsBtn.className = 'success';
+                colorsBtn.innerText = 'Ver cores';
+                const insightButtons = [moreBtn];
+                moreBtn.addEventListener('click', async () => {
+                    applySelection(moreBtn, insightButtons, 'primary', 'neutral');
+                    const success = await showProductInsights();
+                    if (!success) {
+                        applySelection(null, insightButtons, 'primary', 'neutral');
+                    }
+                });
+                colorsBtn.addEventListener('click', () => sendMessage('Quais cores estão disponíveis para este produto?'));
+                row.appendChild(moreBtn);
+                row.appendChild(colorsBtn);
+                quick.body.appendChild(row);
+                chatBox.appendChild(quick.wrapper);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch (e) { /* silencioso */ }
+            if (res.ok) {
+                selectedProductState.id = payload.product_id || selectedProductState.id;
+                selectedProductState.imageIndex = payload.image_index ?? selectedProductState.imageIndex ?? 0;
+                selectedProductState.lastColorName = null;
+                selectedProductState.lastColorHex = null;
+                if (product && product.image_urls) {
+                    let urls = [];
+                    if (Array.isArray(product.image_urls)) { urls = product.image_urls; }
+                    else if (typeof product.image_urls === 'string') {
+                        try { urls = JSON.parse(product.image_urls); }
+                        catch (e) { urls = [product.image_urls]; }
+                    }
+                    selectedProductState.imageUrls = (urls || []).filter((u) => typeof u === 'string' && u.length > 0);
+                    if (!Number.isInteger(selectedProductState.imageIndex) || selectedProductState.imageIndex >= selectedProductState.imageUrls.length) {
+                        selectedProductState.imageIndex = 0;
+                    }
+                }
+                document.querySelectorAll('.product-card.selected').forEach(el => { if (el !== cardElement) el.classList.remove('selected'); });
+                if (cardElement) { cardElement.classList.add('selected'); }
+            }
+            return json;
+        } catch (err) { addMessage('Erro ao selecionar o produto. Tente novamente.', 'assistant'); return { status: 'error', message: String(err) }; }
+    }
+
+    function renderBlogPosts(blogPosts, options = {}) {
+        const { withHeading = true } = options;
+        if (withHeading) {
+            const title = document.createElement('div');
+            title.className = 'section-title';
+            title.innerText = 'Artigos do Blog';
+            chatBox.appendChild(title);
+        }
+        blogPosts.forEach((b) => {
+            const card = document.createElement('div'); card.className = 'blog-card';
+            const header = document.createElement('div'); header.className = 'blog-header';
+
+            const img = document.createElement('img'); img.className = 'blog-thumb';
+            if (b.featured_image_url) { img.src = b.featured_image_url; img.addEventListener('click', ()=> showImageModal(b.featured_image_url)); }
+
+            const wrap = document.createElement('div');
+            const badge = document.createElement('span'); badge.className = 'blog-badge'; badge.innerText = 'Blog';
+            const h = document.createElement('h4'); h.className = 'blog-title'; h.innerText = b.title || 'Artigo';
+            const summary = document.createElement('p'); summary.className = 'blog-summary'; summary.innerText = b.summary || '';
+
+            const actions = document.createElement('div'); actions.className = 'card-actions';
+            const readBtn = document.createElement('a'); readBtn.className = 'btn-details'; readBtn.innerText = 'Ler matéria'; if (b.url) { readBtn.href = b.url; readBtn.target = '_blank'; }
+            // Botão de relacionados só aparece se houver itens
+            let toggleBtn = null;
+
+            const relatedBox = document.createElement('div'); relatedBox.className = 'related-products'; relatedBox.style.display = 'none';
+            const related = Array.isArray(b.related_products) ? b.related_products : [];
+            related.forEach(p => relatedBox.appendChild(createProductCard(p)));
+            if (related.length > 0) {
+                toggleBtn = document.createElement('button'); toggleBtn.className = 'btn-select'; toggleBtn.innerText = 'Ver produtos relacionados';
+                toggleBtn.addEventListener('click', ()=> { relatedBox.style.display = (relatedBox.style.display === 'none' || relatedBox.style.display === '') ? 'flex' : 'none'; });
+            }
+
+            actions.appendChild(readBtn); if (toggleBtn) actions.appendChild(toggleBtn);
+            wrap.appendChild(badge); wrap.appendChild(h); wrap.appendChild(summary); wrap.appendChild(actions);
+            header.appendChild(img); header.appendChild(wrap);
+            card.appendChild(header); card.appendChild(relatedBox);
+            chatBox.appendChild(card);
+        });
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function renderColorPalette(colors) {
+        const { wrapper, body } = createMessageElements('assistant');
+        const title = document.createElement('div');
+        title.style.fontWeight = '600';
+        title.style.marginBottom = '6px';
+        title.innerText = 'Cores disponíveis (clique para gerar prévia):';
+
+        body.appendChild(title);
+        const shouldShowThumbs = Boolean(
+            window.TRAMA_DEBUG_SHOW_PALETTE_THUMBS === true &&
+            Array.isArray(selectedProductState.imageUrls) &&
+            selectedProductState.imageUrls.length > 1 &&
+            (selectedProductState.imageIndex === undefined || selectedProductState.imageIndex === null)
+        );
+        if (shouldShowThumbs) {
+            const thumbLabel = document.createElement('div');
+            thumbLabel.style.fontSize = '13px';
+            thumbLabel.style.fontWeight = '500';
+            thumbLabel.style.margin = '4px 0 2px 0';
+            thumbLabel.innerText = 'Escolha a imagem base:';
+            const thumbWrap = document.createElement('div');
+            thumbWrap.className = 'palette-thumbnails';
+            selectedProductState.imageUrls.forEach((url, idx) => {
+                if (!url) return;
+                const thumb = document.createElement('img');
+                thumb.src = url;
+                thumb.loading = 'lazy';
+                thumb.alt = `Miniatura ${idx + 1}`;
+                if (idx === (selectedProductState.imageIndex || 0)) { thumb.classList.add('active'); }
+                thumb.addEventListener('click', () => {
+                    selectedProductState.imageIndex = idx;
+                    thumbWrap.querySelectorAll('img').forEach((imgEl) => imgEl.classList.remove('active'));
+                    thumb.classList.add('active');
+                });
+                thumbWrap.appendChild(thumb);
+            });
+            body.appendChild(thumbLabel);
+            body.appendChild(thumbWrap);
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'color-palette';
+
+        colors.forEach((c) => {
+            const chip = document.createElement('div'); chip.className = 'color-chip';
+            if (c && c.suggested) { chip.classList.add('suggested'); }
+            const dot = document.createElement('span'); dot.className = 'color-dot';
+            if (c.hex) { dot.style.background = c.hex; dot.style.borderColor = '#bbb'; }
+            const label = document.createElement('span'); label.innerText = (c.name || '').toString();
+            chip.appendChild(dot); chip.appendChild(label);
+            chip.title = `Gerar prévia na cor: ${label.innerText}`;
+            chip.addEventListener('click', async () => {
+                const chosen = label.innerText;
+                selectedProductState.lastColorName = chosen;
+                selectedProductState.lastColorHex = c.hex || null;
+                if (!selectedProductState.id) {
+                    addMessage('Selecione um produto antes de gerar a prévia.', 'assistant');
+                    return;
+                }
+                addMessage(`<i>Gerando prévia na cor ${chosen}…</i>`, 'assistant');
+                try {
+                    const res = await fetchApi('/product-preview', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ session_id: sessionId, color: chosen, hex: (c.hex || ''), image_index: selectedProductState.imageIndex || 0 })
+                    });
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.detail || `Erro na API: ${res.statusText}`);
+                    }
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    addMessage(`Prévia na cor ${chosen}:<br><img src="${url}" alt="Prévia ${chosen}" style="max-width:100%;border-radius:8px;margin-top:10px;">`, 'assistant');
+                    showCustomizationPrompt(chosen);
+                } catch (e) {
+                    addMessage(`Falha ao gerar prévia na cor ${chosen}: ${e.message}`, 'assistant');
+                }
+            });
+            wrap.appendChild(chip);
+        });
+
+        body.appendChild(wrap);
+        chatBox.appendChild(wrapper);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    
+
+    // Cria um card de produto reutilizável (usado em Produtos e Relacionados do Blog)
+    function createProductCard(p) {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.id = `product-card-${p.id}`;
+        const isBlog = p.table === 'blog_posts';
+        card.dataset.selectedIndex = '0';
+
+        let imageUrls = [];
+        if (typeof p.image_urls === 'string') {
+            try { imageUrls = JSON.parse(p.image_urls); } catch (e) {}
+        } else if (Array.isArray(p.image_urls)) { imageUrls = p.image_urls; }
+
+        const mainImage = document.createElement('img');
+        mainImage.className = 'main-image';
+        const mainImageUrl = (imageUrls.length > 0) ? imageUrls[0] : (p.featured_image_url || '');
+        if (mainImageUrl) {
+            mainImage.src = mainImageUrl;
+            mainImage.alt = p.name || p.title || 'Imagem';
+            mainImage.loading = 'lazy';
+            mainImage.addEventListener('click', () => { showImageModal(mainImage.src); });
+        } else { mainImage.style.display = 'none'; }
+
+        const thumbnailGallery = document.createElement('div');
+        thumbnailGallery.className = 'thumbnail-gallery';
+        if (imageUrls.length > 1) {
+            imageUrls.forEach((url, idx) => {
+                const thumb = document.createElement('img');
+                thumb.src = url; thumb.alt = `thumb-${idx+1}`; if (idx === 0) thumb.classList.add('active'); thumb.loading = 'lazy';
+                thumb.addEventListener('click', () => {
+                    thumbnailGallery.querySelectorAll('img').forEach(t => t.classList.remove('active'));
+                    thumb.classList.add('active');
+                    mainImage.src = url;
+                    card.dataset.selectedIndex = String(idx);
+                });
+                thumbnailGallery.appendChild(thumb);
+            });
+        }
+
+        const info = document.createElement('div'); info.className = 'card-info';
+        const title = document.createElement('h4'); title.className = 'card-title';
+        const productName = p.name || p.title || '';
+        title.innerText = isBlog ? `Artigo: ${productName}` : productName;
+        const desc = document.createElement('p'); desc.className = 'card-desc'; desc.innerText = p.description || '';
+        const meta = document.createElement('div'); meta.className = 'card-meta'; meta.innerText = p.category ? `${p.category}` : '';
+
+        const actions = document.createElement('div'); actions.className = 'card-actions';
+        const linkUrl = p.url || p.link;
+        const detailsBtn = document.createElement(isBlog ? 'a' : 'button');
+        detailsBtn.className = 'btn-details';
+        detailsBtn.innerText = isBlog ? 'Acessar Artigo' : 'Ver Produto';
+        if (isBlog && linkUrl) {
+            detailsBtn.href = linkUrl;
+            detailsBtn.target = '_blank';
+            detailsBtn.rel = 'noopener';
+        } else {
+            detailsBtn.addEventListener('click', () => showProductModal(mainImage.src, productName, p.id ?? p.product_id ?? '', p));
+        }
+
+        const selectBtn = document.createElement('button'); selectBtn.className = 'btn-select'; selectBtn.innerText = 'Selecionar';
+        selectBtn.addEventListener('click', async () => {
+            const selectedIndex = parseInt(card.dataset.selectedIndex || '0', 10);
+            await selectProductApi({ id: p.id ?? p.product_id, name: productName, image_index: selectedIndex }, card);
+        });
+
+        let pageBtn = null;
+        if (!isBlog && linkUrl) {
+            pageBtn = document.createElement('a');
+            pageBtn.className = 'btn-details';
+            pageBtn.innerText = 'Abrir página';
+            pageBtn.href = linkUrl;
+            pageBtn.target = '_blank';
+            pageBtn.rel = 'noopener';
+        }
+
+        const previewBtn = document.createElement('a'); previewBtn.className = 'btn-details'; previewBtn.innerText = 'Prévia nesta imagem';
+        previewBtn.addEventListener('click', async () => {
+            const selectedIndex = parseInt(card.dataset.selectedIndex || '0', 10);
+            await selectProductApi({ id: p.id ?? p.product_id, name: productName, image_index: selectedIndex }, card);
+            selectedProductState.lastColorName = null;
+            selectedProductState.lastColorHex = null;
+            try {
+                const res = await fetchApi('/product-preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId }) });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Erro na geração de prévia.'); }
+                const blob = await res.blob(); const url = URL.createObjectURL(blob);
+                addMessage(`Prévia do produto selecionado:<br><img src="${url}" style="max-width:100%;border-radius:8px;margin-top:10px;">`, 'assistant');
+                showCustomizationPrompt();
+            } catch (e) { addMessage(`Falha ao gerar prévia do produto: ${e.message}`, 'assistant'); }
+        });
+        actions.appendChild(detailsBtn);
+        actions.appendChild(selectBtn);
+        if (pageBtn) { actions.appendChild(pageBtn); }
+        actions.appendChild(previewBtn);
+        info.appendChild(title); info.appendChild(desc); info.appendChild(meta); info.appendChild(actions);
+        card.appendChild(mainImage); if (imageUrls.length > 1) { card.appendChild(thumbnailGallery); }
+        card.appendChild(info);
+        return card;
+    }
+function showImageModal(src) {
+        const imageModal = document.getElementById('image-modal'); const modalImg = document.getElementById('modal-image-src');
+        modalImg.src = src; imageModal.style.display = "block";
+        document.addEventListener('keydown', function onKey(event) { if (event.key === "Escape") { imageModal.style.display = "none"; document.removeEventListener('keydown', onKey); } });
+    }
+    imageInput.addEventListener('change', async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        if (awaitingCustomInstruction) {
+            promptInstructionChoices(file);
+            return;
+        }
+        addMessage(`<i>Enviando a imagem ${file.name} para gerar a prévia...</i>`, 'assistant');
+        imageUploadContainer.style.display = 'none';
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('session_id', sessionId);
+        if (selectedProductState.lastColorName) {
+            formData.append('color', selectedProductState.lastColorName);
+        }
+        if (selectedProductState.lastColorHex) {
+            formData.append('hex', selectedProductState.lastColorHex);
+        }
+        const baseInstruction = selectedProductState.lastColorName || selectedProductState.lastColorHex
+            ? `Aplique o produto selecionado ${describeSelectedColor()} na peça`
+            : 'Aplique o produto selecionado na peça de roupa';
+        formData.append('edit_instruction', baseInstruction);
+        try {
+            const response = await fetchApi('/generate-preview', { method: 'POST', body: formData });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.detail || `Erro na API: ${response.statusText}`);
+            }
+            const imageBlob = await response.blob();
+            const imageUrl = URL.createObjectURL(imageBlob);
+            const previewMessage = `Aqui está uma prévia de como ficaria:<br><img src="${imageUrl}" alt="Prévia da imagem" style="max-width: 100%; border-radius: 8px; margin-top: 10px;">`;
+            addMessage(previewMessage, 'assistant');
+        } catch (error) {
+            addMessage(`Desculpe, não consegui gerar a prévia da imagem. Detalhe: ${error.message}`, 'assistant');
+        }
+    });
+        </script>
+    </body>
+    </html>

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "PROD-001",
+    "category": "Produtos",
+    "primary_question": "Qual a diferença entre os elásticos embutidos?",
+    "alt_questions": "Quais são os elásticos embutidos?|Quais as diferenças entre os modelos de elástico de embutir?",
+    "answer": "Cada elástico de embutir da Zanotti possui nível de tensão e larguras diferentes para aplicações específicas. Resumo: Juiz – tradicional, 7 mm e opções coloridas; Pardal – leve, indicado para lençol (bom custo‑benefício); Savana – leve e versátil para pijamas, modinha e máscaras; Jaraguá – tradicional, equilíbrio força/alongamento (fitness, casual, praia, cama/mesa/banho); Moletom – reforçado, para calças de moletom e uniformes escolares; Gênova – extrarreforçado, para calças de inverno e uniformes pesados; Malta – extraforte, para calçados, cintas, jeans, automotivo e industrial; Aurata – com regulador de tamanho (infantil e gestantes); Guepardo – com cordão embutido (cinturas de bermudas/calças com ajuste).",
+    "links": "https://zanotti.com.br/linha/embutir/",
+    "tags": "embutir;nível de tensão;larguras;aplicações",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-002",
+    "category": "Produtos",
+    "primary_question": "Qual a diferença entre os elásticos chatos?",
+    "alt_questions": "O que muda entre os elásticos chatos?|Diferença entre modelos de elástico chato",
+    "answer": "",
+    "links": "",
+    "tags": "elástico chato;comparação",
+    "status": "needs_input"
+  },
+  {
+    "id": "PROD-003",
+    "category": "Produtos",
+    "primary_question": "Qual a diferença entre o Jaraguá e o Savana?",
+    "alt_questions": "Jaraguá vs Savana",
+    "answer": "Savana: elástico leve e versátil para pijamas, modinha e máscaras. Jaraguá: elástico tradicional com ótimo equilíbrio entre força e alongamento; recomendado para moda fitness, casual, praia e cama/mesa/banho.",
+    "links": "",
+    "tags": "Jaraguá;Savana;comparação",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-004",
+    "category": "Personalização",
+    "primary_question": "Vocês personalizam elásticos com a minha marca?",
+    "alt_questions": "Elástico personalizado;Elástico com escrita;Personalização de elástico",
+    "answer": "Sim. Trabalhamos com elásticos personalizados (Jacquard). O representante apresenta padrões e a fábrica avalia processo, mínimo de produção, prazo e valor. Envie seus dados para contato comercial.",
+    "links": "https://zanotti.com.br/comprar/#direto-da-zanotti",
+    "tags": "personalização;Jacquard;marca própria (insumo)",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-005",
+    "category": "Produtos",
+    "primary_question": "Com quais produtos vocês trabalham?",
+    "alt_questions": "Quais são os produtos do catálogo da Zanotti?|Seus produtos são aplicados em quais segmentos?",
+    "answer": "Portfólio: Fitas Elásticas, Fios de Poliéster, Fios de Lastex, Rendas Estreitas e Fitas de Cetim. Aplicações em toda a cadeia têxtil: moda íntima, casual, fitness, hospitalar, calçadista, automotivo e mais.",
+    "links": "https://zanotti.com.br/linha-de-produtos/|https://zanotti.com.br/segmentos/",
+    "tags": "catálogo;segmentos;linhas de produto",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-006",
+    "category": "Produtos",
+    "primary_question": "Vocês trabalham com linhas?",
+    "alt_questions": "Linha de costura;Vocês vendem linhas?",
+    "answer": "Não trabalhamos com linhas de costura; trabalhamos com fios. Fio de Poliéster (pouco alongamento, versátil e durável; conhecido como overlock) e Fio de Lastex (proporciona franzido e ajuste ao corpo).",
+    "links": "",
+    "tags": "fios;overlock;lastex",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-007",
+    "category": "Produtos",
+    "primary_question": "Quais os tipos de elástico que vocês possuem?",
+    "alt_questions": "Com quais elásticos a Zanotti trabalha?",
+    "answer": "Fitas elásticas para diversas aplicações: alça (íntima, fitness, casual); base para sutiã; debrum (viés dobrável) para acabamento; viés para aro; rendas estreitas elásticas (íntima); elástico de bico; elásticos de Jacquard (cuecas, fitness); elásticos de embutir.",
+    "links": "https://zanotti.com.br/linha-de-produtos/",
+    "tags": "tipos de elástico;aplicações",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-008",
+    "category": "Produtos",
+    "primary_question": "Qual o elástico mais forte que vocês possuem?",
+    "alt_questions": "Qual é o elástico mais reforçado do catálogo?",
+    "answer": "O Malta é o elástico de embutir com maior nível de tensão (extraforte). Larguras: 30, 40, 50, 60, 80 e 100 mm.",
+    "links": "https://zanotti.com.br/produto/malta/",
+    "tags": "Malta;extraforte;nível de tensão",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-009",
+    "category": "Produtos",
+    "primary_question": "Qual o prazo de validade dos elásticos?",
+    "alt_questions": "Os elásticos têm validade?",
+    "answer": "Não há prazo de validade específico. A vida útil depende do armazenamento, exposição ao sol e cuidados de uso.",
+    "links": "",
+    "tags": "validade;armazenamento;durabilidade",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-010",
+    "category": "Produtos",
+    "primary_question": "Qual a diferença do viés para o viés dobrável?",
+    "alt_questions": "Viés tradicional vs viés dobrável|Diferença entre viés e debrum",
+    "answer": "Viés (tradicional): aplicado na região do aro do sutiã para cobrir o ferrinho e dar sustentação. Viés dobrável (debrum/viés elástico/sanduíche): usado para acabamento das extremidades do tecido.",
+    "links": "",
+    "tags": "viés;debrum;acabamento",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-011",
+    "category": "Produtos",
+    "primary_question": "Qual o melhor elástico para moda praia?",
+    "alt_questions": "Quais elásticos são recomendados para moda praia?|Qual a diferença do Serval para o Katz?",
+    "answer": "Indicados para moda praia: Serval, Katz e Jaguar. Todos com boa durabilidade ao sol, mar e cloro. Serval: Poliéster + Elastodieno; larguras 8 (mín. 6 mm), 10 (mín. 7 mm), 12 (mín. 9 mm); tensão forte. Katz: Poliéster + Elastodieno; larguras 8 (mín. 6 mm) e 10 (mín. 7 mm, estoque também no preto); tensão média‑forte. Jaguar: Poliéster + Elastano; larguras 6 mm e 8 (mín. 7,5 mm); excelente elasticidade e durabilidade.",
+    "links": "https://zanotti.com.br/produtos/segmentos/moda-praia/",
+    "tags": "moda praia;SerVal;Katz;Jaguar",
+    "status": "ok"
+  },
+  {
+    "id": "PROD-012",
+    "category": "Produtos",
+    "primary_question": "Vocês possuem elástico roliço?",
+    "alt_questions": "Elástico roliço está no catálogo?",
+    "answer": "Não está no catálogo padrão. Trata-se de projeto especial. Envie seus dados para avaliação comercial.",
+    "links": "https://zanotti.com.br/comprar/#direto-da-zanotti",
+    "tags": "elástico roliço;projeto especial",
+    "status": "ok"
+  },
+  {
+    "id": "COMP-001",
+    "category": "Compras",
+    "primary_question": "Como faço para comprar? Qual é o pedido mínimo?",
+    "alt_questions": "Qual o valor do pedido mínimo para compra?|Como faço para comprar com vocês?",
+    "answer": "Atendemos Pessoas Jurídicas via representantes. É necessário CNPJ. Pedido mínimo: R$ 1.800,00. Cada produto é vendido em caixa fechada, por modelo e cor. Envie seus dados para contato comercial.",
+    "links": "https://zanotti.com.br/comprar/#direto-da-zanotti",
+    "tags": "compra;pedido mínimo;representante;PJ",
+    "status": "ok"
+  },
+  {
+    "id": "COMP-002",
+    "category": "Compras",
+    "primary_question": "Posso comprar cores diferentes do mesmo produto na mesma caixa?",
+    "alt_questions": "Vocês mesclam artigos na mesma caixa?",
+    "answer": "Não. As vendas são em caixas fechadas; não mesclamos produtos/cores/larguras na mesma embalagem.",
+    "links": "",
+    "tags": "mix de cores;embalagem;caixa fechada",
+    "status": "ok"
+  },
+  {
+    "id": "COMP-003",
+    "category": "Compras",
+    "primary_question": "Posso receber amostra para testar antes da compra?",
+    "alt_questions": "Como faço para receber amostra?|Como testar o produto antes da compra?",
+    "answer": "Envios de amostras são feitos via representante comercial. Envie seus dados para contato.",
+    "links": "https://zanotti.com.br/comprar/#direto-da-zanotti",
+    "tags": "amostra;representante;teste",
+    "status": "ok"
+  },
+  {
+    "id": "COMP-004",
+    "category": "Compras",
+    "primary_question": "Vocês possuem catálogo de produtos digital?",
+    "alt_questions": "Como ver o catálogo?|Enviar catálogo de produtos",
+    "answer": "Sim. Acesse e faça o download do catálogo digital no link.",
+    "links": "https://zanotti.com.br/catalogos/",
+    "tags": "catálogo;download",
+    "status": "ok"
+  },
+  {
+    "id": "COMP-005",
+    "category": "Compras",
+    "primary_question": "Quero comprar em menor quantidade ou por CPF. Como faço?",
+    "alt_questions": "No atacado é muito para mim, tem outra forma de comprar?|Quais atacados revendem na minha região?",
+    "answer": "Para CPF ou menor quantidade, procure atacados/armarinhos parceiros na sua região. Se precisar, envie mensagem pelo formulário e direcionaremos.",
+    "links": "https://zanotti.com.br/contato/",
+    "tags": "CPF;menor quantidade;atacado;armarinho",
+    "status": "ok"
+  },
+  {
+    "id": "COMP-006",
+    "category": "Compras",
+    "primary_question": "Vocês trabalham com Private Label?",
+    "alt_questions": "Produzem peças de roupa prontas?",
+    "answer": "Não. Somos fábrica de elásticos (insumos). A confecção das peças é do cliente. Imagens de peças nas redes sociais são apenas demonstrações de aplicação.",
+    "links": "",
+    "tags": "private label;confecção;insumos",
+    "status": "ok"
+  }
+]

@@ -1,0 +1,89 @@
+name: Smoke MCP
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Modo do smoke"
+        required: true
+        default: "mock-basic"
+        type: choice
+        options:
+          - mock-basic
+          - mock-full
+      api_port:
+        description: "Porta da API para smoke full"
+        required: false
+        default: "8002"
+      chat_timeout_seconds:
+        description: "Timeout do /chat para smoke full"
+        required: false
+        default: "120"
+
+jobs:
+  smoke-mcp:
+    runs-on: ubuntu-latest
+    env:
+      UV_CACHE_DIR: /tmp/uv-cache
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Enforce provider boundaries
+        run: bash scripts/check_provider_boundaries.sh
+
+      - name: Run MCP smoke
+        env:
+          # Necessários para modo mock-full (API principal inicializa LLM + ImageProcessor + DB pools)
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GOOGLE_IMAGE_API_KEY: ${{ secrets.GOOGLE_IMAGE_API_KEY }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_SSLMODE: ${{ secrets.DB_SSLMODE }}
+          DB_IA_USER: ${{ secrets.DB_IA_USER }}
+          DB_IA_PASSWORD: ${{ secrets.DB_IA_PASSWORD }}
+          # Defaults de modelos para garantir inicialização previsível no runner
+          OPENAI_CHAT_MODEL: gpt-4o
+          OPENAI_CHAT_FRIENDLY_MODEL: gpt-4o
+          OPENAI_EMBEDDING_MODEL: text-embedding-3-small
+          OPENAI_UTILITY_MODEL: gpt-4o-mini
+          OPENAI_VISION_MODERATION_MODEL: gpt-4o-mini
+          GEMINI_IMAGE_EDIT_MODEL: gemini-2.5-flash-image-preview
+          API_AUTH_TOKEN: smoke-token
+        run: |
+          set -euo pipefail
+          MODE="${{ inputs.mode }}"
+          if [[ "${MODE}" == "mock-basic" ]]; then
+            make smoke-mcp-mock
+            exit 0
+          fi
+
+          # mock-full: valida secrets mínimos para não falhar com erro opaco.
+          missing=0
+          for var in OPENAI_API_KEY GOOGLE_IMAGE_API_KEY DB_HOST DB_NAME DB_USER DB_PASSWORD; do
+            if [[ -z "${!var:-}" ]]; then
+              echo "::error::Secret ausente para mock-full: ${var}"
+              missing=1
+            fi
+          done
+          if [[ "${missing}" -ne 0 ]]; then
+            exit 1
+          fi
+
+          API_PORT="${{ inputs.api_port }}" \
+          CHAT_TIMEOUT_SECONDS="${{ inputs.chat_timeout_seconds }}" \
+            make smoke-mcp-full-mock
