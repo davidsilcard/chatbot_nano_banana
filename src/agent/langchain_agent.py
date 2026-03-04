@@ -122,35 +122,56 @@ class LangChainAgent:
         if sp.get("description_text"):
             out["description_text"] = self._truncate(sp.get("description_text"), 600)
         if sp.get("technical_data") and isinstance(sp.get("technical_data"), dict):
-            td: Dict[str, Any] = sp.get("technical_data") or {}
-            compact_td: Dict[str, Any] = {}
-            preferred_keys = [
-                "Linha",
-                "Composição",
-                "Largura nominal",
-                "Largura mínima",
-                "Alongamento",
-                "Medidas disponíveis",
-            ]
-            for key in preferred_keys:
-                if key in td and td.get(key) is not None:
-                    compact_td[key] = self._truncate(td.get(key), 240)
-
-            by_measure = td.get("Características por medida") or td.get("Caracteristicas por medida")
-            if isinstance(by_measure, dict):
-                measure_payload: Dict[str, Any] = {}
-                for measure, values in list(by_measure.items())[:30]:
-                    if isinstance(values, dict):
-                        measure_payload[str(measure)] = {
-                            str(k): self._truncate(v, 240) for k, v in values.items()
-                        }
-                    else:
-                        measure_payload[str(measure)] = self._truncate(values, 240)
-                compact_td["Características por medida"] = measure_payload
-
+            compact_td = self._compact_technical_data(
+                sp.get("technical_data"),
+                max_measures=30,
+                max_fields_per_measure=8,
+                scalar_limit=240,
+            )
             if compact_td:
                 out["technical_data"] = compact_td
         return out
+
+    def _compact_technical_data(
+        self,
+        technical_data: Any,
+        *,
+        max_measures: int,
+        max_fields_per_measure: int,
+        scalar_limit: int,
+    ) -> Dict[str, Any]:
+        if not isinstance(technical_data, dict):
+            return {}
+        td: Dict[str, Any] = technical_data
+        compact_td: Dict[str, Any] = {}
+        preferred_keys = [
+            "Linha",
+            "Composição",
+            "Largura nominal",
+            "Largura mínima",
+            "Alongamento",
+            "Medidas disponíveis",
+        ]
+        for key in preferred_keys:
+            if key in td and td.get(key) is not None:
+                compact_td[key] = self._truncate(td.get(key), scalar_limit)
+
+        by_measure = td.get("Características por medida") or td.get("Caracteristicas por medida")
+        if isinstance(by_measure, dict):
+            measure_payload: Dict[str, Any] = {}
+            for measure, values in list(by_measure.items())[:max_measures]:
+                if isinstance(values, dict):
+                    fields: Dict[str, Any] = {}
+                    for idx, (field_name, field_value) in enumerate(values.items()):
+                        if idx >= max_fields_per_measure:
+                            break
+                        fields[str(field_name)] = self._truncate(field_value, scalar_limit)
+                    measure_payload[str(measure)] = fields
+                else:
+                    measure_payload[str(measure)] = self._truncate(values, scalar_limit)
+            compact_td["Características por medida"] = measure_payload
+
+        return compact_td
 
     def _compact_tool_output(
         self,
@@ -176,6 +197,8 @@ class LangChainAgent:
                 return [value]
             return []
 
+        seen_product_ids: set[int] = set()
+
         if not isinstance(raw, list):
             return {"products": products, "blog_posts": posts, "faqs": faqs}
         for part in raw:
@@ -186,27 +209,40 @@ class LangChainAgent:
                     continue
                 table = item.get("table")
                 if table == "products" and (max_products is None or len(products) < max_products):
+                    raw_pid = item.get("id")
+                    try:
+                        pid = int(raw_pid) if raw_pid is not None else None
+                    except Exception:
+                        pid = None
+                    if pid is not None and pid in seen_product_ids:
+                        continue
                     images = _normalize_images(item.get("image_urls"))
                     payload: Dict[str, Any] = {
                         "table": "products",
-                        "id": item.get("id"),
+                        "id": pid if pid is not None else item.get("id"),
                         "name": item.get("name") or item.get("title"),
                         "category": item.get("category"),
-                        "description": item.get("description") or item.get("description_text"),
-                        "description_text": item.get("description_text"),
-                        "technical_data": item.get("technical_data"),
-                        "image_urls": images,
+                        "description": self._truncate(item.get("description") or item.get("description_text"), 320),
+                        "description_text": self._truncate(item.get("description_text"), 420),
+                        "technical_data": self._compact_technical_data(
+                            item.get("technical_data"),
+                            max_measures=12,
+                            max_fields_per_measure=5,
+                            scalar_limit=140,
+                        ),
                         "featured_image_url": item.get("featured_image_url") or (images[0] if images else None),
                         "url": item.get("url") or item.get("product_url"),
                     }
                     products.append(payload)
+                    if pid is not None:
+                        seen_product_ids.add(pid)
                 elif table == "blog_posts" and max_posts and len(posts) < max_posts:
                     posts.append(
                         {
                             "id": item.get("id"),
                             "title": item.get("name") or item.get("title"),
                             "featured_image_url": (item.get("image_urls") or [None])[0],
-                            "summary": self._truncate(item.get("description"), 240),
+                            "summary": self._truncate(item.get("description"), 220),
                         }
                     )
                 elif table == "faqs" and max_faqs and len(faqs) < max_faqs:
@@ -214,7 +250,7 @@ class LangChainAgent:
                         {
                             "id": item.get("id"),
                             "question": item.get("question") or item.get("title"),
-                            "summary": self._truncate(item.get("answer_text"), 240),
+                            "summary": self._truncate(item.get("answer_text"), 180),
                         }
                     )
         return {"products": products, "blog_posts": posts, "faqs": faqs}
@@ -323,8 +359,8 @@ class LangChainAgent:
         clean_input = {k: v for k, v in formatter_input.items() if k not in ["optimized_query_obj", "tool_results"]}
         compact_rto = self._compact_tool_output(
             formatter_input.get("raw_tool_output"),
-            max_products=8,
-            max_posts=3,
+            max_products=6,
+            max_posts=2,
             max_faqs=4,
         )
         formatter_input["raw_tool_output"] = compact_rto
