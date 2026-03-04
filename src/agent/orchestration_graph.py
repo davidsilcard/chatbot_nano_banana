@@ -145,9 +145,28 @@ class ConversationGraphOrchestrator:
     async def _route_tools(self, state: AgentGraphState) -> None:
         span = self._start_span(state, "route")
         state.trace.append("route")
+
+        scoped_to_selected = False
+        effective_optimized_query = state.optimized_query
+        try:
+            selected = state.selected_product if isinstance(state.selected_product, dict) else {}
+            selected_name = str(selected.get("name") or selected.get("title") or "").strip()
+            has_selected = bool(selected_name)
+            is_measure_followup = bool((state.intent_flags or {}).get("measure_followup"))
+            is_comparative = bool((state.intent_flags or {}).get("comparative"))
+            normalized_optimized = (effective_optimized_query or "").lower()
+            needs_scope = has_selected and is_measure_followup and not is_comparative
+            if needs_scope and selected_name.lower() not in normalized_optimized:
+                base_query = effective_optimized_query or state.input or ""
+                effective_optimized_query = f"{selected_name} {base_query}".strip()
+                state.optimized_query = effective_optimized_query
+                scoped_to_selected = True
+        except Exception:
+            scoped_to_selected = False
+
         router_input = {
             "input": state.input,
-            "optimized_query": state.optimized_query,
+            "optimized_query": effective_optimized_query,
             "chat_history": state.chat_history,
             "session_id": state.session_id,
             "intent_flags": state.intent_flags,
@@ -160,7 +179,10 @@ class ConversationGraphOrchestrator:
             self._end_span(
                 state,
                 span,
-                metadata={"intermediate_steps": len(state.tool_results.get("intermediate_steps", []) or [])},
+                metadata={
+                    "intermediate_steps": len(state.tool_results.get("intermediate_steps", []) or []),
+                    "scoped_to_selected_product": scoped_to_selected,
+                },
             )
         except Exception as e:
             logger.warning("Falha no nó de roteamento; seguindo com resultados vazios. erro=%s", e)

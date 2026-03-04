@@ -1,11 +1,10 @@
-﻿import logging
+import logging
+import os
 import sys
-
-from src.config.settings import get_settings
 
 
 def _resolve_log_level() -> int:
-    level_name = str(get_settings().LOG_LEVEL or "INFO").upper().strip()
+    level_name = str(os.getenv("LOG_LEVEL", "INFO")).upper().strip()
     level = getattr(logging, level_name, None)
     if isinstance(level, int):
         return level

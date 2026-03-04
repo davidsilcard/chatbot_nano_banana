@@ -100,7 +100,17 @@ class LangChainAgent:
         import re
         pattern_between = re.compile(r"\bentre\s+.+\s+e\s+.+")
         is_comparative = any(k in q for k in comparative_keywords) or bool(pattern_between.search(q))
-        return {"comparative": is_comparative}
+
+        measure_tokens = [
+            "tamanho", "tamanhos", "medida", "medidas", "largura", "larguras",
+            "nominal", "mm", "caracteristica", "características", "caracteristicas",
+            "detalhe", "detalhes",
+        ]
+        has_measure_token = any(tok in q for tok in measure_tokens)
+        has_mm_number = bool(re.search(r"\b\d+(?:[.,]\d+)?\s*mm\b", q))
+        measure_followup = has_measure_token or has_mm_number
+
+        return {"comparative": is_comparative, "measure_followup": measure_followup}
 
     def _compact_selected(self, sp: Dict[str, Any] | None) -> Dict[str, Any]:
         if not isinstance(sp, dict):
@@ -110,11 +120,36 @@ class LangChainAgent:
             if k in sp:
                 out[k] = sp[k]
         if sp.get("description_text"):
-            out["description_text"] = self._truncate(sp.get("description_text"), 240)
+            out["description_text"] = self._truncate(sp.get("description_text"), 600)
         if sp.get("technical_data") and isinstance(sp.get("technical_data"), dict):
-            td = sp.get("technical_data")
-            keys = list(td.keys())[:6]
-            out["technical_data"] = {k: self._truncate(td.get(k), 80) for k in keys}
+            td: Dict[str, Any] = sp.get("technical_data") or {}
+            compact_td: Dict[str, Any] = {}
+            preferred_keys = [
+                "Linha",
+                "Composição",
+                "Largura nominal",
+                "Largura mínima",
+                "Alongamento",
+                "Medidas disponíveis",
+            ]
+            for key in preferred_keys:
+                if key in td and td.get(key) is not None:
+                    compact_td[key] = self._truncate(td.get(key), 240)
+
+            by_measure = td.get("Características por medida") or td.get("Caracteristicas por medida")
+            if isinstance(by_measure, dict):
+                measure_payload: Dict[str, Any] = {}
+                for measure, values in list(by_measure.items())[:30]:
+                    if isinstance(values, dict):
+                        measure_payload[str(measure)] = {
+                            str(k): self._truncate(v, 240) for k, v in values.items()
+                        }
+                    else:
+                        measure_payload[str(measure)] = self._truncate(values, 240)
+                compact_td["Características por medida"] = measure_payload
+
+            if compact_td:
+                out["technical_data"] = compact_td
         return out
 
     def _compact_tool_output(
@@ -324,6 +359,46 @@ class LangChainAgent:
             compact_selected = self._compact_selected(selected_details or {})
             formatter_input["selected_product"] = compact_selected
             clean_input["selected_product"] = compact_selected
+
+            # Follow-up por medida/tamanho deve ficar ancorado no produto selecionado.
+            try:
+                intent_flags = formatter_input.get("intent_flags", {}) or {}
+                selected_id_raw = compact_selected.get("id")
+                selected_id = int(selected_id_raw) if selected_id_raw is not None else None
+                if intent_flags.get("measure_followup") and selected_id is not None:
+                    current_products = list((compact_rto or {}).get("products", []) or [])
+                    filtered_products = [p for p in current_products if p.get("id") == selected_id]
+
+                    if not filtered_products and isinstance(selected_details, dict):
+                        images = selected_details.get("image_urls")
+                        if isinstance(images, str):
+                            try:
+                                parsed_images = json.loads(images)
+                                images = parsed_images if isinstance(parsed_images, list) else [images]
+                            except Exception:
+                                images = [images]
+                        if not isinstance(images, list):
+                            images = []
+                        filtered_products = [
+                            {
+                                "table": "products",
+                                "id": selected_id,
+                                "name": selected_details.get("name") or selected_details.get("title"),
+                                "category": selected_details.get("category"),
+                                "description": selected_details.get("description") or selected_details.get("description_text"),
+                                "description_text": selected_details.get("description_text"),
+                                "technical_data": selected_details.get("technical_data"),
+                                "image_urls": images,
+                                "featured_image_url": selected_details.get("featured_image_url") or (images[0] if images else None),
+                                "url": selected_details.get("url") or selected_details.get("product_url"),
+                            }
+                        ]
+
+                    compact_rto["products"] = filtered_products
+                    formatter_input["raw_tool_output"] = compact_rto
+                    clean_input["raw_tool_output"] = compact_rto
+            except Exception as e:
+                logger.warning("Falha ao filtrar contexto por selected_product no formatter: %s", e)
         except Exception as e:
             # Garante a presença da chave mesmo em caso de erro
             formatter_input["selected_product"] = {}
