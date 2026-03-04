@@ -367,9 +367,9 @@
         return response;
     }
 
-    userInput.disabled = true;
-    sendButton.disabled = true;
-    userInput.placeholder = 'Informe o CNPJ para iniciar o chat';
+    userInput.disabled = false;
+    sendButton.disabled = false;
+    userInput.placeholder = 'Digite sua mensagem...';
 
     const { createMessageElements, addMessage } = initMessageModule({
         chatBox,
@@ -745,6 +745,9 @@
                 throw new Error(`Falha ao verificar CNPJ (status ${response.status})`);
             }
             const data = await response.json();
+            if (data && data.session_id) {
+                sessionId = data.session_id;
+            }
             if (data.exists && data.session_id) {
                 unlockChatWithCliente(data.cliente || {}, data.session_id, { isNew: false, purchases: (data.purchases || []) });
             } else {
@@ -798,6 +801,9 @@
                 body: JSON.stringify(payload),
             });
             const data = await response.json();
+            if (data && data.session_id) {
+                sessionId = data.session_id;
+            }
             if (!response.ok) {
                 registerError.textContent = data?.detail || 'Não foi possível cadastrar o cliente.';
             } else {
@@ -814,7 +820,11 @@
         }
     }
 
-    setChatEnabled(false);
+    setChatEnabled(true);
+    cnpjOverlay.style.display = 'none';
+    if (registerModal) {
+        registerModal.style.display = 'none';
+    }
     cnpjForm.addEventListener('submit', handleCnpjSubmit);
     cnpjInput.addEventListener('input', () => {
         cnpjInput.value = maskCNPJ(cnpjInput.value);
@@ -838,7 +848,7 @@
         registerTelefoneInput.value = maskPhone(text);
     });
     window.addEventListener('load', () => {
-        window.requestAnimationFrame(() => cnpjInput.focus());
+        window.requestAnimationFrame(() => userInput.focus());
     });
 
     // Avisos/CTAs de troca de imagem foram removidos (moderação agora é offline).
@@ -1144,10 +1154,6 @@
     async function sendMessage(message) {
         const trimmed = (message || '').trim();
         if (!trimmed) return;
-        if (!sessionId) {
-            userInput.value = '';
-            return;
-        }
         addMessage(trimmed, 'user');
         userInput.value = '';
         if (awaitingCustomInstruction && pendingUploadFile) {
@@ -1156,12 +1162,19 @@
         }
         showTypingIndicator();
         try {
-            const response = await fetchApi('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: trimmed, session_id: sessionId }) });
+            const payload = { text: trimmed };
+            if (sessionId) {
+                payload.session_id = sessionId;
+            }
+            const response = await fetchApi('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             if (!response.ok) {
                 const errorText = await response.text();
                 throw new Error(errorText || `Falha na requisição (${response.status})`);
             }
             const data = await response.json();
+            if (data && data.session_id) {
+                sessionId = data.session_id;
+            }
             if (data && data.content) {
                 addMessage(data.content.text || "Recebi uma resposta, mas sem texto.", 'assistant');
                 if (data.content.explanation) {
@@ -1558,3 +1571,4 @@ function showImageModal(src) {
         </script>
     </body>
     </html>
+
