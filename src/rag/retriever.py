@@ -59,7 +59,7 @@ class Retriever:
         das tabelas originais (products, blog_posts) usando um JOIN implícito.
         """
         if not results:
-            logger.info("[Enricher] Nenhum resultado para enriquecer.")
+            logger.debug("[Enricher] Nenhum resultado para enriquecer.")
             return []
 
         enriched_results = []
@@ -72,7 +72,7 @@ class Retriever:
                 continue
             ids_by_table.setdefault(str(table), []).append(parent_id)
 
-        logger.info(f"[Enricher] IDs para enriquecer, agrupados por tabela: {ids_by_table}")
+        logger.debug(f"[Enricher] IDs para enriquecer, agrupados por tabela: {ids_by_table}")
 
         # Busca os dados completos para cada tabela
         full_data_map = {}
@@ -86,7 +86,7 @@ class Retriever:
                     # Substituímos o uso de mogrify por uma formatação de log mais robusta
                     # que não depende de um método inconsistente entre versões/pools.
                     log_query_str = f"SELECT * FROM {table} WHERE id = ANY([...])"
-                    logger.info(f"[Enricher] Executando query: {log_query_str} com {len(ids)} IDs.")
+                    logger.debug(f"[Enricher] Executando query: {log_query_str} com {len(ids)} IDs.")
                     cur.execute(query, (ids,))
                     for row in cur.fetchall():
                         full_data_map[(table, row["id"])] = row
@@ -96,13 +96,13 @@ class Retriever:
             full_data = full_data_map.get((res.get("table"), res.get("id")))
             if full_data:
                 # O metadata do chunk é substituído pelos dados completos da tabela original
-                logger.info(
+                logger.debug(
                     f"[Enricher] Mapeando chunk (parent_id={res.get('id')}) para dados completos do produto '{full_data.get('name')}'."
                 )
                 res["metadata"] = full_data
                 enriched_results.append(res)
 
-        logger.info(f"[Enricher] Retornando {len(enriched_results)} resultados enriquecidos.")
+        logger.debug(f"[Enricher] Retornando {len(enriched_results)} resultados enriquecidos.")
         return enriched_results
 
     def get_business_context(self) -> Dict[str, Any]:
@@ -165,7 +165,7 @@ class Retriever:
                     )
                     # pgvector com psycopg 3 espera um array numpy ou uma lista
                     log_query = " ".join(sql_query.as_string(conn).split())
-                    logger.info(
+                    logger.debug(
                         "Executando SQL (vector_search) com limite %s. Query: %s",
                         limit,
                         log_query,
@@ -272,7 +272,7 @@ class Retriever:
                         }
 
                     log_query = " ".join(sql_query.as_string(conn).split())
-                    logger.info(
+                    logger.debug(
                         "Executando SQL (keyword_search) para query: '%s'. Query: %s",
                         query,
                         log_query,

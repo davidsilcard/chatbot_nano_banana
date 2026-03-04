@@ -113,6 +113,77 @@ def test_filter_products_does_not_force_elastic_when_query_is_ribbon():
     assert 59 in ids
 
 
+def test_filter_products_cueca_excludes_debrum_when_not_requested():
+    tools = _build_tools_without_init()
+    products = [
+        {
+            "id": 69,
+            "name": "IMM Game On 30",
+            "category": "Moda Íntima",
+            "technical_data": {
+                "Linha": "Domínio Público",
+                "Largura nominal": "30mm",
+                "Alongamento": "20 a 22 cm",
+                "Composição": "Poliéster / Elastano",
+            },
+        },
+        {
+            "id": 12,
+            "name": "Lily 16/25",
+            "category": "Moda Íntima",
+            "technical_data": {
+                "Linha": "Debrum",
+                "Largura nominal": "25mm",
+                "Alongamento": "21 a 24 cm",
+                "Composição": "Poliéster / Elastano",
+            },
+        },
+    ]
+
+    out = tools._filter_products_by_query_constraints(
+        query="a zanotti tem elastico para cueca?",
+        products=products,
+    )
+    ids = [p["id"] for p in out]
+    assert 69 in ids
+    assert 12 not in ids
+
+
+def test_filter_products_cueca_allows_debrum_when_explicit():
+    tools = _build_tools_without_init()
+    products = [
+        {
+            "id": 69,
+            "name": "IMM Game On 30",
+            "category": "Moda Íntima",
+            "technical_data": {
+                "Linha": "Domínio Público",
+                "Largura nominal": "30mm",
+                "Alongamento": "20 a 22 cm",
+                "Composição": "Poliéster / Elastano",
+            },
+        },
+        {
+            "id": 12,
+            "name": "Lily 16/25",
+            "category": "Moda Íntima",
+            "technical_data": {
+                "Linha": "Debrum",
+                "Largura nominal": "25mm",
+                "Alongamento": "21 a 24 cm",
+                "Composição": "Poliéster / Elastano",
+            },
+        },
+    ]
+
+    out = tools._filter_products_by_query_constraints(
+        query="tem debrum elastico para cueca?",
+        products=products,
+    )
+    ids = [p["id"] for p in out]
+    assert 12 in ids
+
+
 class _FakeRetriever:
     def __init__(self, rows):
         self._rows = rows
@@ -223,3 +294,40 @@ def test_structured_search_finds_satin_by_line_and_packaging():
     ids = [item["id"] for item in out]
     assert ids
     assert ids[0] == 59
+
+
+def test_structured_search_line_only_matches_debrum():
+    tools = _build_tools_without_init()
+    tools.retriever = _FakeRetriever(
+        [
+            {
+                "id": 12,
+                "name": "Lily 16/25",
+                "category": "Moda Íntima",
+                "description_text": "Debrum para acabamento.",
+                "technical_data": {
+                    "Linha": "Debrum",
+                    "Largura nominal": "25mm",
+                    "Composição": "Poliéster / Elastano",
+                },
+                "image_urls": [],
+            },
+            {
+                "id": 69,
+                "name": "IMM Game On 30",
+                "category": "Moda Íntima",
+                "description_text": "Elástico para cós.",
+                "technical_data": {
+                    "Linha": "Domínio Público",
+                    "Largura nominal": "30mm",
+                    "Composição": "Poliéster / Elastano",
+                },
+                "image_urls": [],
+            },
+        ]
+    )
+
+    out = tools._search_products_by_technical_criteria("preciso de debrum", limit=10)
+    ids = [item["id"] for item in out]
+    assert ids
+    assert ids[0] == 12

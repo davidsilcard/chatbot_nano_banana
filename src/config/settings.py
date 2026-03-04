@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     # Ambiente e debug
     APP_ENV: str = "development"  # valores típicos: development, staging, production
     DEBUG: bool = False
+    LOG_LEVEL: str = "INFO"
 
     # Segurança da API
     API_AUTH_ENABLED: bool = True

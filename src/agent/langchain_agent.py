@@ -120,8 +120,9 @@ class LangChainAgent:
     def _compact_tool_output(
         self,
         raw: Any,
-        max_products: int | None = None,
-        max_posts: int | None = 0,
+        max_products: int | None = 8,
+        max_posts: int | None = 3,
+        max_faqs: int | None = 4,
     ) -> Dict[str, Any]:
         products: list[Dict[str, Any]] = []
         posts: list[Dict[str, Any]] = []
@@ -173,7 +174,7 @@ class LangChainAgent:
                             "summary": self._truncate(item.get("description"), 240),
                         }
                     )
-                elif table == "faqs" and max_posts and len(faqs) < max_posts:
+                elif table == "faqs" and max_faqs and len(faqs) < max_faqs:
                     faqs.append(
                         {
                             "id": item.get("id"),
@@ -279,13 +280,18 @@ class LangChainAgent:
             return None
 
     def _log_router_output(self, router_output: Dict) -> Dict:
-        logger.info(f"[ROUTER AGENT] Saída do executor da ferramenta: {router_output}")
+        logger.debug(f"[ROUTER AGENT] Saída do executor da ferramenta: {router_output}")
         return router_output
 
     def _log_formatter_input(self, formatter_input: Dict) -> Dict:
         # Oculta objetos complexos para um log mais limpo e compacta os dados pesados
         clean_input = {k: v for k, v in formatter_input.items() if k not in ["optimized_query_obj", "tool_results"]}
-        compact_rto = self._compact_tool_output(formatter_input.get("raw_tool_output"))
+        compact_rto = self._compact_tool_output(
+            formatter_input.get("raw_tool_output"),
+            max_products=8,
+            max_posts=3,
+            max_faqs=4,
+        )
         formatter_input["raw_tool_output"] = compact_rto
         clean_input["raw_tool_output"] = compact_rto
         # Propaga intent_flags para o prompt do formatador
@@ -324,7 +330,7 @@ class LangChainAgent:
             clean_input["selected_product"] = {}
             logger.warning("Falha ao injetar selected_product no formatter: %s", e)
 
-        logger.info(f"[FORMATTER AGENT] Recebendo dados para formatação: {clean_input}")
+        logger.debug(f"[FORMATTER AGENT] Recebendo dados para formatação: {clean_input}")
         return formatter_input
 
     async def process_query(self, query: str, session_id: str) -> Dict[str, Any]:
@@ -353,7 +359,7 @@ class LangChainAgent:
                 "session_id": session_id,
             }
         )
-        logger.info(f"[FORMATTER AGENT] Resposta bruta do LLM: {response}")
+        logger.debug(f"[FORMATTER AGENT] Resposta bruta do LLM: {response}")
         try:
             trace_summary = getattr(self.graph_orchestrator, "last_trace_summary", {}) or {}
             if trace_summary:
@@ -373,7 +379,7 @@ class LangChainAgent:
         if agent_answer is None:
             logger.warning("Saída inesperada do agente formatador: %s. Retornando resposta padrão.", response)
             return {"text": "Desculpe, ocorreu um erro ao processar sua resposta."}
-        logger.info(f"[FORMATTER AGENT] Resposta validada: {agent_answer.model_dump_json(indent=2)}")
+        logger.debug(f"[FORMATTER AGENT] Resposta validada: {agent_answer.model_dump_json(indent=2)}")
 
         final_text = agent_answer.introductory_sentence
 
@@ -949,3 +955,4 @@ class LangChainAgent:
     def close(self) -> None:
         """Libera recursos, como conexões de banco de dados na instância de ferramentas."""
         self.product_tools_instance.close()
+

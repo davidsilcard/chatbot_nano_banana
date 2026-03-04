@@ -70,6 +70,29 @@ Use o `uv` para criar/sincronizar o ambiente virtual local (`.venv`) com as depe
 uv sync
 ```
 
+### Subir o Site na Maquina
+
+Para iniciar a API local (site em `http://localhost:8000`):
+
+```bash
+uv run uvicorn src.api.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Para reduzir ruído de logs e mostrar só o mais importante:
+
+```powershell
+$env:LOG_LEVEL="WARNING"
+uv run uvicorn src.api.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Níveis disponíveis em `LOG_LEVEL`: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` (padrão: `INFO`).
+
+Opcional via Docker:
+
+```bash
+docker compose up --build -d
+```
+
 ### 4. Consumindo a API com autenticação
 
 Com `API_AUTH_ENABLED=true`, envie o header `X-API-Key` nos endpoints privados:

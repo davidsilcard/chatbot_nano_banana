@@ -42,6 +42,7 @@ staticfiles/
 comandos.txt
 
 docs/
+base-de-conhecimento/
 
 gcp_creds/
 verisage-gcp-key.json

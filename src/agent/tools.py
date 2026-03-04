@@ -48,7 +48,7 @@ class ProductTools:
         Valida e normaliza uma lista de resultados brutos da busca para o formato ProductSchema.
         """
         try:
-            logger.info(f"Normalizing {len(raw_results)} raw results.")
+            logger.debug(f"Normalizing {len(raw_results)} raw results.")
 
             validated_results = []
             for item in raw_results:
@@ -73,7 +73,9 @@ class ProductTools:
                     if item_data["table"] == "products":
                         item_data["image_urls"] = metadata.get("image_urls", [])
                         if item_data["image_urls"]:
-                            logger.info(f"Normalizando produto ID {item_data['id']}: Encontradas {len(item_data['image_urls'])} imagens.")
+                            logger.debug(
+                                f"Normalizando produto ID {item_data['id']}: Encontradas {len(item_data['image_urls'])} imagens."
+                            )
 
                     elif item_data["table"] == "blog_posts":
                         item_data["image_urls"] = (  # yapf: disable
@@ -406,7 +408,8 @@ class ProductTools:
             if line_terms:
                 line_matches = sum(1 for term in line_terms if term in line_text)
                 if line_matches:
-                    score += 2.5 * line_matches
+                    # Mantém consulta por `Linha` útil mesmo quando esse é o único critério técnico.
+                    score += 3.0 * line_matches
                 elif "linha" in query_text:
                     hard_fail = True
 
@@ -633,6 +636,65 @@ class ProductTools:
         )
         return sum(1 for term in query_terms if term in blob)
 
+    def _is_cueca_query(self, query: str) -> bool:
+        q = self._normalize_text(query)
+        return any(term in q for term in ("cueca", "cuecas", "boxer", "boxers", "samba cancao", "sambacancao"))
+
+    def _is_explicit_debrum_query(self, query: str) -> bool:
+        q = self._normalize_text(query)
+        trigger_terms = ("debrum", "vies", "vies dobravel", "sanduiche")
+        return any(term in q for term in trigger_terms)
+
+    def _apply_cueca_context_constraints(
+        self,
+        query: str,
+        query_terms: List[str],
+        products: List[Dict[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        if not products or not self._is_cueca_query(query):
+            return products
+
+        allow_debrum = self._is_explicit_debrum_query(query)
+        ranked: List[tuple[float, Dict[str, Any]]] = []
+        for product in products:
+            td = self._product_technical_data(product)
+            line = self._normalize_text(self._td_get(td, "Linha"))
+            name = self._normalize_text(product.get("name") or "")
+            category = self._normalize_text(product.get("category") or "")
+            description = self._normalize_text(product.get("description") or product.get("description_text") or "")
+            blob = " ".join([name, category, description, line])
+
+            explicit_cueca_signal = any(
+                term in blob for term in ("cueca", "cuecas", "boxer", "for man", "masculin", "jacquard")
+            )
+            if not allow_debrum and "debrum" in line and not explicit_cueca_signal:
+                continue
+
+            score = float(self._query_overlap_score(query_terms, product))
+            if explicit_cueca_signal:
+                score += 4.0
+            if any(term in line for term in ("dominio publico", "embutir", "jacquard")):
+                score += 2.0
+            if "moda intima" in category:
+                score += 1.0
+            if any(term in line for term in ("alca", "bico", "fita", "fio")):
+                score -= 2.0
+            if "debrum" in line:
+                if allow_debrum:
+                    score += 1.0
+                else:
+                    score -= 3.0
+            ranked.append((score, product))
+
+        if not ranked:
+            return products
+
+        ranked.sort(key=lambda item: item[0], reverse=True)
+        positive = [item for item in ranked if item[0] >= 0]
+        if positive:
+            return [item[1] for item in positive]
+        return [item[1] for item in ranked]
+
     def _filter_products_by_query_constraints(self, query: str, products: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if not products:
             return products
@@ -646,6 +708,12 @@ class ProductTools:
             elastic_only = [p for p in filtered if self._has_elastic_signal(p)]
             if elastic_only:
                 filtered = elastic_only
+
+        filtered = self._apply_cueca_context_constraints(
+            query=query,
+            query_terms=query_terms,
+            products=filtered,
+        )
 
         if not requested_widths:
             return filtered

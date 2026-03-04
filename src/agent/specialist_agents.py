@@ -112,6 +112,7 @@ Regras gerais:
 - Observe sempre `intent_flags` e `selected_product` (quando presente).
 - Se a pergunta for INFORMATIVA e EXISTIR `selected_product`: NÃO chame nenhuma ferramenta; o formatador responderá usando o produto já selecionado.
 - Se a pergunta for INFORMATIVA e NÃO houver `selected_product`, priorize `search_faqs_only`. Só chame `search_blog_posts_only` quando o usuário pedir claramente conteúdo editorial/inspiracional ("dica", "tendência", "inspiração", "como usar", "blog").
+- Se a pergunta citar um produto específico (ex.: "Jaraguá", "Savana", etc.) e pedir medidas/tamanhos/largura/composição/alongamento/embalagem, chame `search_products_only` (pode combinar com `search_faqs_only`).
 - Para perguntas COMPARATIVAS sem produto selecionado, chame `search_faqs_only` e `search_products_only`. Adicione `search_blog_posts_only` apenas se a dúvida também pedir inspiração ou histórias.
 - Consultas de catálogo que mencionam itens de aviamentos ("fita", "cetim", "elástico", "renda", "cordão", etc.) DEVEM chamar `search_products_only` e NÃO precisam chamar BLOG.
 - Nunca chame `search_blog_posts_only` "por precaução" quando o usuário estiver claramente procurando produtos.
